@@ -2,5 +2,5 @@ pandas
 numpy
 requests
 python-dotenv
-hopsworks
- 
+hopsworks[python]
+confluent-kafka==2.6.1
