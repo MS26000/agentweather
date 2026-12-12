@@ -30,8 +30,9 @@ def main():
         return
     print(f"Writing {len(feat_new)} new hour(s): "
           f"{feat_new['ts_utc'].min()} -> {feat_new['ts_utc'].max()}")
-    fg_raw.insert(raw_new)
-    fg_feat.insert(feat_new)
+    fg_raw.insert(raw_new, write_options={"start_offline_materialization": False})
+    fg_feat.insert(feat_new, write_options={"start_offline_materialization": False})
+
     print("Done.")
 
 

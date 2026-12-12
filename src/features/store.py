@@ -1,7 +1,7 @@
 """Prepare tables for Hopsworks and decide which rows are safe to write."""
 import pandas as pd
 
-FG_VERSION = 2
+FG_VERSION = 3
 INT_COLS = ("hour_local", "dow", "month")
 
 
@@ -26,7 +26,9 @@ def get_fg(fs, name, description):
     return fs.get_or_create_feature_group(
         name=name, version=FG_VERSION, description=description,
         primary_key=["hour_id"], event_time="ts_utc",
+        online_enabled=True, stream=True,
         time_travel_format="DELTA")
+    
 
 
 def stored_max_hour(fg):
