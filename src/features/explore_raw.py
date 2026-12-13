@@ -5,6 +5,8 @@ from pathlib import Path
 import requests
 from dotenv import load_dotenv
 
+import utils.transport
+import utils.session
 load_dotenv()
 LAT, LON = os.getenv("LAT"), os.getenv("LON")
 TZ = os.getenv("TIMEZONE", "Asia/Karachi")

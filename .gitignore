@@ -1,6 +1,7 @@
 .venv/
-.env
 __pycache__/
 *.pkl
 *.pt
 data/
+config.bat
+node_modules

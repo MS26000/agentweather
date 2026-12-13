@@ -2,6 +2,12 @@ name: hourly-features
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "5 * * * *"
+
+concurrency:
+  group: hourly-features
+  cancel-in-progress: false
 
 jobs:
   ingest:
