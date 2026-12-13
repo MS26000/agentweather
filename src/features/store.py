@@ -34,7 +34,7 @@ def get_fg(fs, name, description):
 def stored_max_hour(fg):
     """Latest hour_id already stored, or None if the group is empty."""
     try:
-        ids = fg.select(["hour_id"]).read()
+        ids = fg.select(["hour_id"]).read(online=True)
     except Exception:
         return None
     return int(ids["hour_id"].max()) if len(ids) else None
