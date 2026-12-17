@@ -74,9 +74,14 @@ def fuse(raw):
 
 def impute(df, limit=3):
     for c in CONTINUOUS:
-        missing = df[c].isna()
-        df[c] = df[c].interpolate(method="time", limit=limit, limit_area="inside")
-        df[f"{c}_imputed"] = (missing & df[c].notna()).astype(int)
+        s = df[c]
+        missing = s.isna()
+        run_id = (missing != missing.shift()).cumsum()
+        run_len = missing.groupby(run_id).transform("size")
+        fillable = missing & (run_len <= limit)  # only gaps of at most `limit` hours
+        interp = s.interpolate(method="time", limit_area="inside")
+        df[c] = s.where(~fillable, interp)
+        df[f"{c}_imputed"] = (fillable & df[c].notna()).astype(int)
     return df
 
 
