@@ -3,7 +3,7 @@ name: hourly-features
 on:
   workflow_dispatch:
   schedule:
-    - cron: "5 * * * *"
+    - cron: "7,22,37,52 * * * *"
 
 concurrency:
   group: hourly-features
