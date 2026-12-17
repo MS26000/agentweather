@@ -5,3 +5,4 @@ python-dotenv
 hopsworks[python]
 confluent-kafka==2.6.1
 pyarrow==17.0.0
+plotly
