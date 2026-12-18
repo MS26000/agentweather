@@ -1,0 +1,6 @@
+plotly
+numpy==2.2.6
+scipy==1.13.1
+scikit-learn==1.5.2
+statsmodels==0.14.4
+torch==2.5.1
