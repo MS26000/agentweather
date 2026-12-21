@@ -1,0 +1,37 @@
+name: hourly-forecast
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: hourly-features
+  cancel-in-progress: false
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
+      AQICN_TOKEN: ${{ secrets.AQICN_TOKEN }}
+      HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+      HOPSWORKS_HOST: eu-west.cloud.hopsworks.ai
+      HOPSWORKS_PROJECT: agentweather2600
+      AQICN_STATION: A540730
+      AQICN_REGIONAL_STATION: "@11321"
+      CITY: Lahore
+      LAT: "31.5204"
+      LON: "74.3587"
+      TIMEZONE: Asia/Karachi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-agents.txt
+      - run: pip install -r requirements-agents.txt
+      - name: Ingest
+        run: python -m src.features.run_hourly
+      - name: Forecast
+        run: python -m src.agents.run_forecast

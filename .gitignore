@@ -6,3 +6,4 @@ data/
 config.bat
 .env
 node_modules
+*.joblib
