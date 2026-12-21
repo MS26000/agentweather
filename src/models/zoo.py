@@ -13,7 +13,8 @@ from sklearn.preprocessing import StandardScaler
 from torch import nn
 
 from src.features.load import load_features
-from src.training.data import AQI_SOURCE, build_dataset
+from src.training.data import (AQI_SOURCE, RAIN_MM, TARGET_SOURCES, build_dataset,
+                               feature_columns)
 
 L = 48
 SEQ_COLS = list(dict.fromkeys([
@@ -75,8 +76,9 @@ class SkCandidate:
     def _reg(self):
         if self.kind == "ridge":
             return make_pipeline(StandardScaler(), Ridge(alpha=10.0))
-        return RandomForestRegressor(n_estimators=200, min_samples_leaf=5,
+        return RandomForestRegressor(n_estimators=100, min_samples_leaf=20,
                                      n_jobs=-1, random_state=42)
+
 
     def fit(self, X, Y, base, seq=None):
         self.cols, self.models = list(X.columns), {}
@@ -84,6 +86,7 @@ class SkCandidate:
             if t == "rain_prob" and self.kind == "rf":
                 m = RandomForestClassifier(n_estimators=200, min_samples_leaf=5,
                                            n_jobs=-1, random_state=42)
+
                 m.fit(X, Y[t].astype(int))
             else:
                 y = Y[t] - base[t] if (self.delta and t != "rain_prob") else Y[t]
@@ -179,8 +182,17 @@ class LSTMCandidate:
 
 
 def save_candidate(c, path):
-    joblib.dump(c, path)
+    joblib.dump(c, path, compress=3)
 
 
 def load_candidate(path):
     return joblib.load(path)
+
+def inference_set(df, times):
+    """Model inputs for the given hours: features, current values, and 48-hour windows."""
+    X = df[feature_columns(df)].loc[times]
+    if X.isna().any().any():
+        raise ValueError("missing feature values at the requested hours")
+    base = pd.DataFrame({name: df.loc[times, col] for name, col in TARGET_SOURCES.items()})
+    base["rain_prob"] = (df.loc[times, "precip_mm"] > RAIN_MM).astype(float)
+    return X, base, make_sequences(df, times)
