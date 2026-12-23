@@ -92,6 +92,15 @@ def psi(ref, live, bins=10):
     return float(np.sum((q - p) * np.log(q / p)))
 
 
+def null_psi(ref_values, n_live=LIVE_HOURS, step=24):
+    """PSI of 7-day windows inside the reference period against the rest of it."""
+    out = []
+    for s in range(0, len(ref_values) - n_live + 1, step):
+        window = ref_values[s:s + n_live]
+        rest = np.concatenate([ref_values[:s], ref_values[s + n_live:]])
+        out.append(psi(rest, window))
+    return out
+
 def seasonal_reference(df, start, live_end):
     """Training rows within +-14 days of the live window's dates one year earlier."""
     live_start = live_end - pd.Timedelta(hours=LIVE_HOURS)
@@ -107,12 +116,15 @@ def data_drift(df, router):
     season_ref = seasonal_reference(df, start, df.index.max())
     rows = []
     for f in DRIFT_FEATURES:
-        p_year = psi(year_ref[f].dropna().values, live[f].dropna().values)
-        p_season = (psi(season_ref[f].dropna().values, live[f].dropna().values)
-                    if len(season_ref) >= 100 else np.nan)
-        rows.append({"feature": f, "psi_vs_year": p_year, "psi_vs_season": p_season,
-                     "season_rows": len(season_ref), "threshold": PSI_THRESHOLD,
-                     "drift": bool(p_season >= PSI_THRESHOLD)})
+        ref_vals = season_ref[f].dropna().values
+        enough = len(ref_vals) >= 100
+        p_season = psi(ref_vals, live[f].dropna().values) if enough else np.nan
+        noise = null_psi(ref_vals) if enough else []
+        thr = max(PSI_THRESHOLD, max(noise)) if noise else PSI_THRESHOLD
+        rows.append({"feature": f,
+                     "psi_vs_year": psi(year_ref[f].dropna().values, live[f].dropna().values),
+                     "psi_vs_season": p_season, "season_rows": len(season_ref),
+                     "threshold": thr, "drift": bool(p_season >= thr)})
     return rows
 
 
@@ -127,6 +139,14 @@ def main():
     print("\nMODEL DRIFT: recent error vs reference error (ratio >= threshold = drift)")
     print(pd.DataFrame(model_drift(resolved, router, df)).round(3).to_string(index=False))
     print(f"\nDATA DRIFT: last {LIVE_HOURS} h vs the training period (PSI >= {PSI_THRESHOLD} = drift)")
+    start = pd.Timestamp(router["validation_start"])
+    season_ref = seasonal_reference(df, start, df.index.max())
+    print("\nNOISE FLOOR: PSI of 7-day windows inside the reference season vs the rest of it")
+    rows = []
+    for f in DRIFT_FEATURES:
+        s = null_psi(season_ref[f].dropna().values)
+        rows.append({"feature": f, "windows": len(s), "median": np.median(s), "max": np.max(s)})
+    print(pd.DataFrame(rows).round(3).to_string(index=False))
     print(pd.DataFrame(data_drift(df, router)).round(3).to_string(index=False))
 
 
