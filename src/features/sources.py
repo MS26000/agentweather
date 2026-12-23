@@ -88,13 +88,20 @@ def fetch_openweather_current():
     }, index=pd.DatetimeIndex([ts], name="timestamp"))
 
 
+def _number(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def _aqicn(station, prefix):
     d = _get(f"https://api.waqi.info/feed/{station}/",
              {"token": os.getenv("AQICN_TOKEN")}) ["data"]
     ts = pd.to_datetime(d["time"]["iso"], utc=True).floor("h")
     return pd.DataFrame({
-        f"{prefix}_aqi": [d["aqi"]],
-        f"{prefix}_pm25_aqi": [d["iaqi"].get("pm25", {}).get("v")],
+        f"{prefix}_aqi": [_number(d["aqi"])],
+        f"{prefix}_pm25_aqi": [_number(d["iaqi"].get("pm25", {}).get("v"))],
     }, index=pd.DatetimeIndex([ts], name="timestamp"))
 
 
