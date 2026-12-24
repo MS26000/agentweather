@@ -97,7 +97,7 @@ def main():
             led_fg.insert(upd, write_options=WRITE)
         get_log(fs, "drift_metrics", "Every drift measurement, one row per check and name",
                 ["check_hour_id", "kind", "name"]).insert(metrics, write_options=WRITE)
-        if events:
+        if events and action != "suppressed_by_cooldown":
             ev = pd.DataFrame(events)
             ev["event_id"] = [uuid.uuid4().hex for _ in range(len(ev))]
             ev["event_time"], ev["action"] = now, action
