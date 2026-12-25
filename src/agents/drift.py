@@ -10,8 +10,6 @@ from src.training.data import AQI_SOURCE, RAIN_MM
 from src.training.train import load_router
 from src.utils.hops import get_fs
 
-import utils.transport
-import utils.session
 HORIZON = pd.Timedelta(hours=24)
 METRICS = ["aqi", "temp_c", "humidity", "uv_index", "precip_mm", "rain_prob",
            "wind_kmh", "wind_dir"]
