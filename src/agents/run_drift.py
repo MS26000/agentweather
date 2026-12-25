@@ -1,4 +1,4 @@
-"""Drift Agent job: fill actuals, measure drift, log, alert the team, request retraining."""
+"""Drift Agent: fill actuals, measure drift, log, alert the team, request retraining."""
 import argparse
 import uuid
 
@@ -32,15 +32,8 @@ def last_training_request(fs):
     return pd.to_datetime(hit["event_time"], utc=True).max() if len(hit) else None
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--write", action="store_true")
-    args = ap.parse_args()
+def run_drift(df, fs, router, write):
     now = pd.Timestamp.now(tz="UTC")
-
-    df = load_features(refresh=True)
-    project, fs = get_fs()
-    router = load_router(project.get_model_registry())
     led_fg = fs.get_feature_group(LEDGER, version=LEDGER_VERSION)
     ledger = led_fg.read(online=True)
 
@@ -77,7 +70,7 @@ def main():
         last = last_training_request(fs)
         if last is not None and now - last < COOLDOWN:
             action = "suppressed_by_cooldown"
-        elif not args.write:
+        elif not write:
             action = "dry_run_would_alert_and_request_training"
         else:
             body = "\n".join(f"- {e['drift_type']} drift on {e['metric']}: score "
@@ -92,7 +85,7 @@ def main():
         print("  ", e)
 
     # 4. write everything (only in the Actions job)
-    if args.write:
+    if write:
         if len(upd):
             led_fg.insert(upd, write_options=WRITE)
         get_log(fs, "drift_metrics", "Every drift measurement, one row per check and name",
@@ -104,6 +97,17 @@ def main():
             get_log(fs, "drift_log", "Drift events with the action taken",
                     ["event_id"]).insert(ev, write_options=WRITE)
         print("written to the Feature Store")
+    return {"events": len(events), "action": action, "observed_filled": len(upd)}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--write", action="store_true")
+    args = ap.parse_args()
+    df = load_features(refresh=True)
+    project, fs = get_fs()
+    router = load_router(project.get_model_registry())
+    run_drift(df, fs, router, args.write)
 
 
 if __name__ == "__main__":

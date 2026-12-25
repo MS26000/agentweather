@@ -41,7 +41,5 @@ jobs:
       - run: pip install -r requirements-agents.txt
       - name: Ingest
         run: python -m src.features.run_hourly
-      - name: Forecast
-        run: python -m src.agents.run_forecast
-      - name: Drift
-        run: python -m src.agents.run_drift --write
+      - name: Agent graph (forecast, alert, report, drift)
+        run: python -m src.agents.graph --write
