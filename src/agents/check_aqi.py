@@ -1,4 +1,4 @@
-"""AQI forecasts against what actually happened (observed values are now in the ledger)."""
+"""AQI forecasts against what actually happened (observed values are in the ledger)."""
 import pandas as pd
 
 from src.utils.hops import get_fs
@@ -7,7 +7,7 @@ _, fs = get_fs()
 led = fs.get_feature_group("forecast_ledger", version=1).read(online=True)
 a = led[(led["metric"] == "aqi") & led["actual"].notna()].copy()
 a["target_time"] = pd.to_datetime(a["target_time"], utc=True)
-a = a.sort_values("target_time").tail(36)
+a = a.sort_values("target_time").tail(48)
 a["error"] = a["forecast"] - a["actual"]
 print(a[["target_time", "forecast", "persistence", "actual", "error", "model"]]
       .round(1).to_string(index=False))
