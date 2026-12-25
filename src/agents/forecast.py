@@ -4,6 +4,7 @@ import pandas as pd
 
 from src.features.load import load_features
 from src.models.zoo import inference_set
+from src.training.data import feature_columns
 from src.training.train import load_registered, load_router
 from src.utils.hops import get_fs
 
@@ -27,6 +28,14 @@ def load_models(mr, router):
             if key not in cache:
                 cache[key] = load_registered(mr, *key)
     return cache
+
+
+def latest_complete_hour(df):
+    """Newest hour with every model feature available."""
+    complete = df[feature_columns(df)].notna().all(axis=1)
+    if not complete.any():
+        raise ValueError("no feature row has all model inputs")
+    return df.index[complete].max()
 
 
 def forecast(df, times, router, cache):
@@ -57,7 +66,7 @@ def main():
     router = load_router(mr)
     cache = load_models(mr, router)
 
-    t_last = df.index.max()
+    t_last = latest_complete_hour(df)
     fc, bl = forecast(df, pd.DatetimeIndex([t_last]), router, cache)
     print(f"\nlatest hour: {t_last} -> forecast for {t_last + HORIZON}")
     show = pd.DataFrame({"forecast": fc.iloc[0], "persistence": bl.iloc[0],

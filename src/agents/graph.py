@@ -6,7 +6,7 @@ from typing import Annotated, Any, TypedDict
 import pandas as pd
 from langgraph.graph import END, START, StateGraph
 
-from src.agents.forecast import forecast, load_models
+from src.agents.forecast import forecast, latest_complete_hour, load_models
 from src.agents.ledger import HORIZON, get_ledger, hour_id, last_issued, ledger_rows
 from src.agents.llm import CallLog, reword_alert
 from src.agents.report import write_report
@@ -76,7 +76,7 @@ def last_report_time(fs):
 
 def forecast_agent(state):
     df, fs, router = state["df"], state["fs"], state["router"]
-    t_last = df.index.max()
+    t_last = latest_complete_hour(df)
     base = {"issue_time": t_last, "target_time": t_last + HORIZON}
     fg = get_ledger(fs)
     done = last_issued(fg)

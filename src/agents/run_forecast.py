@@ -3,7 +3,7 @@ import sys
 
 import pandas as pd
 
-from src.agents.forecast import forecast, load_models
+from src.agents.forecast import forecast, latest_complete_hour, load_models
 from src.agents.ledger import HORIZON, get_ledger, hour_id, last_issued, ledger_rows
 from src.features.load import load_features
 from src.training.train import load_router
@@ -13,7 +13,7 @@ from src.utils.hops import get_fs
 def main():
     df = load_features(refresh=True)
     project, fs = get_fs()
-    t_last = df.index.max()
+    t_last = latest_complete_hour(df)
     fg = get_ledger(fs)
     done = last_issued(fg)
     if done is not None and done >= hour_id(t_last):
