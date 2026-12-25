@@ -61,7 +61,8 @@ def write_report(fc, target_utc, alerts, log, key=None, timeout=30):
     local = target_utc.tz_convert("Asia/Karachi")
     prompt = (facts(fc, local, alerts) + "\n\nWrite a news-style weather report: a headline "
               "of at most 12 words and a body of 3 to 5 sentences (at most 110 words). "
-              "Mention every active alert. Return JSON only, like "
+              "Mention every active alert and use its severity wording exactly, also in "
+              "the headline. Return JSON only, like "
               '{"headline": "...", "body": "..."}')
     allowed = numbers(prompt)
     for attempt, model in enumerate(get_models(key), start=1):

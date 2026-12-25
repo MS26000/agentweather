@@ -102,6 +102,8 @@ def reword_alert(alert, log, key=None, timeout=20):
     """Return (messages, source). source is 'llm:<model>' or 'template'."""
     key = key or os.getenv("GROQ_API_KEY")
     prompt = (f"Alert: {alert.headline}. Forecast: {alert.detail}.\n"
+              "Keep the alert's severity wording exactly (for example say 'unhealthy for "
+              "sensitive groups', never just 'unhealthy').\n"
               "Rewrite each message in your own words for residents of Lahore: start with "
               "the key fact, then the advice, at most 30 words each. Keep every number "
               "and all the safety advice:\n"
