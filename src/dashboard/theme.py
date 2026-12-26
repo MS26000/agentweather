@@ -58,10 +58,36 @@ def theme_css(mode, motion=True):
         z-index: 2;
       }}
       [data-testid="stTab"] {{
-        background: rgba(255, 255, 255, .55);
-        border-radius: 12px 12px 0 0;
-        padding: .55rem 1rem;
-        backdrop-filter: blur(12px);
+        background: rgba(255, 255, 255, .88);
+        border: 1px solid rgba(255, 255, 255, .9);
+        border-radius: 14px 14px 0 0;
+        padding: .65rem 1.1rem;
+        color: #123042 !important;
+        box-shadow: 0 8px 24px rgba(20, 66, 84, .10);
+        backdrop-filter: blur(18px);
+      }}
+      [data-testid="stTab"][aria-selected="true"] {{
+        background: rgba(255, 255, 255, .98);
+        color: #07506a !important;
+        border-bottom: 3px solid #168AAD;
+      }}
+      [data-testid="stTab"][aria-selected="false"] {{
+        opacity: .82;
+      }}
+      [data-testid="stTab"] p,
+      [data-testid="stTab"] span {{
+        color: #123042 !important;
+      }}
+      [data-testid="stTab"][aria-selected="true"] p,
+      [data-testid="stTab"][aria-selected="true"] span {{
+        color: #07506a !important;
+        font-weight: 700;
+      }}
+      [data-testid="stTabs"] {{
+        background: rgba(255, 255, 255, .28);
+        border-radius: 18px;
+        padding: .25rem;
+        backdrop-filter: blur(14px);
       }}
       [data-testid="stDataFrame"], [data-testid="stMetric"] {{
         background: var(--weather-glass);
