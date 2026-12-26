@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 
 from src.features.load import load_features
-from src.models.zoo import inference_set
+from src.models.zoo import L, SEQ_COLS, inference_set
 from src.training.data import feature_columns
 from src.training.train import load_registered, load_router
 from src.utils.hops import get_fs
@@ -31,8 +31,10 @@ def load_models(mr, router):
 
 
 def latest_complete_hour(df):
-    """Newest hour with every model feature available."""
+    """Newest hour with every model feature and a complete 48-hour sequence."""
     complete = df[feature_columns(df)].notna().all(axis=1)
+    sequence_ok = df[SEQ_COLS].notna().all(axis=1).rolling(L).min().eq(1)
+    complete &= sequence_ok.fillna(False)
     if not complete.any():
         raise ValueError("no feature row has all model inputs")
     return df.index[complete].max()

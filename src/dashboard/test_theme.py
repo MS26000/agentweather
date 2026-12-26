@@ -1,6 +1,7 @@
 """Focused tests for dynamic weather theme selection."""
 import pandas as pd
 
+from app import forecast_value
 from src.dashboard.theme import APPEARANCES, MODES, dynamic_mode
 
 
@@ -37,3 +38,8 @@ def test_dynamic_rain_and_hot_modes():
 def test_manual_choices_are_only_appearance():
     assert APPEARANCES == ("light", "dark")
     assert "dynamic" not in MODES
+
+
+def test_missing_forecast_value_is_readable():
+    assert forecast_value(float("nan"), "humidity", 0) == "N/A"
+    assert forecast_value(0.5, "rain_prob") == "50%"

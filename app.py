@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 
 from src.analysis.explain import explain_current_models
@@ -54,6 +55,16 @@ def weather_icon(mode):
             "hot": "🌤️", "night": "🌙"}.get(mode, "🌦️")
 
 
+def forecast_value(value, metric, decimals=1):
+    if value is None or pd.isna(value):
+        return "N/A"
+    if metric == "rain_prob":
+        return f"{value:.0%}"
+    if metric == "wind_dir":
+        return f"{value:.0f}°"
+    return f"{value:.{decimals}f}"
+
+
 def apply_weather_theme(frame):
     appearance = st.sidebar.radio("Appearance", APPEARANCES, horizontal=True)
     motion = st.sidebar.toggle("Ambient animation", value=True)
@@ -72,9 +83,9 @@ def show_weather_hero(frame, mode):
     st.markdown(
         f'<div class="weather-hero"><span class="weather-icon">'
         f'{weather_icon(mode)}</span><strong>{labels[mode]}</strong><br>'
-        f'{values.get("temp_c", 0):.1f} C · '
-        f'{values.get("humidity", 0):.0f}% humidity · '
-        f'{values.get("wind_kmh", 0):.0f} km/h wind</div>',
+        f'{forecast_value(values.get("temp_c"), "temp_c")} C · '
+        f'{forecast_value(values.get("humidity"), "humidity", 0)}% humidity · '
+        f'{forecast_value(values.get("wind_kmh"), "wind_kmh", 0)} km/h wind</div>',
         unsafe_allow_html=True)
 
 
@@ -91,9 +102,17 @@ def show_forecast(data):
     table["metric"] = table["metric"].map(metric_label)
     st.dataframe(table, hide_index=True, width="stretch")
 
-    chart = frame.set_index("metric")[["forecast", "persistence"]].astype(float)
-    chart.index = chart.index.map(metric_label)
-    st.bar_chart(chart)
+    cards = st.columns(4)
+    for i, (_, row) in enumerate(frame.iterrows()):
+        forecast = row["forecast"]
+        persistence = row["persistence"]
+        delta = None
+        if pd.notna(forecast) and pd.notna(persistence):
+            delta = float(forecast) - float(persistence)
+        cards[i % 4].metric(
+            metric_label(row["metric"]),
+            forecast_value(row["forecast"], row["metric"]),
+            None if delta is None else f"{delta:+.2f}")
 
 
 def show_report_alerts(data):

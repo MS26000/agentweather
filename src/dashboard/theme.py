@@ -68,7 +68,10 @@ def theme_css(mode, appearance="light", motion=True):
         background: rgba(10, 24, 39, .72);
         border-color: rgba(255, 255, 255, .18);
       }}
-      .weather-backdrop.dark {{ filter: brightness(.72) saturate(.9); }}
+      .weather-backdrop.dark {{
+        background: linear-gradient(135deg, #071422, #0e3248, #1a4d61) !important;
+        filter: none;
+      }}
       [data-testid="stTab"] {{
         background: rgba(255, 255, 255, .55);
         border-radius: 12px 12px 0 0;
