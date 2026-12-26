@@ -9,8 +9,8 @@ import numpy as np
 import pandas as pd
 
 from src.features.load import load_features
-from src.models.zoo import (Baseline, LSTMCandidate, SkCandidate, build_training_set,
-                            load_candidate, save_candidate)
+from src.models.zoo import (Baseline, LSTMCandidate, SARIMAXCandidate, SkCandidate,
+                            build_training_set, load_candidate, save_candidate)
 from src.training.data import wind_dir_error_deg
 from src.utils.hops import get_fs
 
@@ -70,7 +70,7 @@ def main():
     preds = {"baseline": Baseline().predict(X[va], base[va])}
     fitted = {}
     for c in [SkCandidate("ridge", False), SkCandidate("rf", False),
-              SkCandidate("rf", True), LSTMCandidate()]:
+              SkCandidate("rf", True), LSTMCandidate(), SARIMAXCandidate()]:
         c.fit(X[tr], Y[tr], base[tr], seq[tr])
         fitted[c.name] = c
         preds[c.name] = c.predict(X[va], base[va], seq[va])

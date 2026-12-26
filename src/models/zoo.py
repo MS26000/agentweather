@@ -1,5 +1,6 @@
 """Deployable candidate models behind one interface: fit(...) and predict(...)."""
 import copy
+import warnings
 
 import joblib
 import numpy as np
@@ -10,6 +11,7 @@ from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from sklearn.linear_model import Ridge
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+from statsmodels.tsa.statespace.sarimax import SARIMAX
 from torch import nn
 
 from src.features.load import load_features
@@ -27,6 +29,8 @@ ALL = REG + ["rain_prob"]
 LOWER = {"aqi": 0, "uv_index": 0, "precip_mm": 0, "wind_kmh": 0, "humidity": 0,
          "rain_prob": 0}
 UPPER = {"humidity": 100, "rain_prob": 1}
+SARIMAX_DAYS = 90
+SARIMAX_REFIT_DAYS = 7
 
 
 def clip_targets(p):
@@ -178,6 +182,61 @@ class LSTMCandidate:
             out[:, :-1] * self.d_std.values + self.d_mean.values + base[REG].values,
             index=X.index, columns=REG)
         pred["rain_prob"] = 1 / (1 + np.exp(-out[:, -1]))
+        return clip_targets(pred)
+
+
+class SARIMAXCandidate:
+    name = "sarimax"
+
+    def fit(self, X, Y, base, seq=None):
+        self.history = base[ALL].copy()
+        self.fit_end = base.index.max()
+        self.initial_models = {}
+        for target in ALL:
+            series = self._series(self.history[target], self.fit_end)
+            self.initial_models[target] = self._fit(series, self.fit_end)
+        return self
+
+    def _series(self, values, end):
+        series = values.copy()
+        series.index = series.index.tz_localize(None)
+        series = series.asfreq("h")
+        return series.loc[end.tz_localize(None) - pd.Timedelta(
+            days=SARIMAX_DAYS):end.tz_localize(None)]
+
+    def _fit(self, series, end):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            return SARIMAX(series, order=(1, 0, 1),
+                           seasonal_order=(0, 1, 1, 24)).fit(disp=False, maxiter=100)
+
+    def predict(self, X, base, seq=None):
+        history = pd.concat([self.history, base[ALL]]).sort_index()
+        history = history[~history.index.duplicated(keep="last")]
+        out = {}
+        for target in ALL:
+            series = history[target].copy()
+            series.index = series.index.tz_localize(None)
+            series = series.asfreq("h")
+            res = copy.deepcopy(self.initial_models[target])
+            last_end = self.fit_end.tz_localize(None)
+            last_fit = last_end
+            values = []
+            for origin in X.index:
+                origin = origin.tz_localize(None)
+                if origin - last_fit >= pd.Timedelta(days=SARIMAX_REFIT_DAYS):
+                    window = series.loc[origin - pd.Timedelta(
+                        days=SARIMAX_DAYS):origin]
+                    res = self._fit(window, origin)
+                    last_end, last_fit = origin, origin
+                else:
+                    new = series.loc[last_end + pd.Timedelta(hours=1):origin]
+                    if len(new):
+                        res = res.extend(new)
+                        last_end = origin
+                values.append(float(res.get_forecast(24).predicted_mean.iloc[-1]))
+            out[target] = values
+        pred = pd.DataFrame(out, index=X.index)
         return clip_targets(pred)
 
 
