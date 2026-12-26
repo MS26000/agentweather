@@ -131,11 +131,30 @@ GitHub Actions runs:
 
 The training workflow can also be dispatched by drift detection.
 
-## 12. Current limitations
+## 12. Deployment and verification
+
+The public dashboard is deployed at:
+
+https://agentweather-ms26000.streamlit.app/
+
+The repository is:
+
+https://github.com/MS26000/agentweather
+
+The final verification checklist includes:
+
+- CI compilation and focused tests
+- successful hourly forecast workflow
+- successful daily training workflow
+- live Hopsworks feature-store access
+- complete latest forecast ledger values
+- public dashboard load and section navigation
+- mobile-responsive layout and profile links
+
+## 13. Current limitations
 
 - The dashboard requires live Hopsworks credentials.
 - LSTM explainability is permutation-based, not SHAP.
 - SARIMAX is integrated but should be observed in production routing before making
   claims about its relative performance.
-- The report should be refreshed after the next complete production run.
-- Public dashboard deployment remains a final hosting step.
+- Live model performance should be refreshed as new resolved forecasts accumulate.

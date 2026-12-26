@@ -5,6 +5,9 @@ Lahore. It ingests hourly data, stores features and raw observations in Hopswork
 routes the best trained model per target, runs a LangGraph agent graph, and presents
 forecasts, alerts, reports, drift, and explainability in Streamlit.
 
+Public dashboard: https://agentweather-ms26000.streamlit.app/
+Repository: https://github.com/MS26000/agentweather
+
 ## System
 
 ```text
@@ -39,6 +42,7 @@ Forecast Ledger + agent logs -> Streamlit dashboard
 - GitHub Actions for ingestion, daily training, and CI.
 - Streamlit dashboard with forecasts, reports, alerts, agent activity, drift,
   SHAP/permutation explanations, and EDA HTML reports.
+- Public Streamlit deployment with live Hopsworks data.
 
 ## Local setup
 
@@ -114,6 +118,7 @@ The `ci` workflow runs on pushes and pull requests:
 - installs `requirements-test.txt`
 - compiles all Python files
 - runs focused tests for source normalization, forecast-hour selection,
+  alert rules, LLM/report fallback, feature transform, training metrics,
   call-log schema, SARIMAX, explainability, and dashboard shaping
 
 ## Repository layout
@@ -135,3 +140,7 @@ The `ci` workflow runs on pushes and pull requests:
 - SARIMAX is a statistical candidate but is computationally heavier than sklearn
   candidates.
 - The report is evidence-based and should be refreshed after a production run.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
