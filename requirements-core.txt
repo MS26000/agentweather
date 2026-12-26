@@ -1,0 +1,7 @@
+pandas
+numpy
+requests
+python-dotenv
+hopsworks[python]==5.2.*
+confluent-kafka==2.6.1
+pyarrow==17.0.0

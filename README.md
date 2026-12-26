@@ -85,7 +85,7 @@ execution where supported.
 The dashboard is a standard Streamlit app:
 
 - Main file: `app.py`
-- Requirements: `requirements-dashboard.txt`
+- Requirements: root `requirements.txt`
 - Python: 3.12
 
 Add these Streamlit secrets:
@@ -95,6 +95,14 @@ HOPSWORKS_HOST = "eu-west.cloud.hopsworks.ai"
 HOPSWORKS_PROJECT = "your-project"
 HOPSWORKS_API_KEY = "your-key"
 ```
+
+In Streamlit Community Cloud:
+
+1. Open `https://share.streamlit.io/`.
+2. Create an app from `MS26000/agentweather`, branch `main`, main file `app.py`.
+3. Set Python 3.12 in Advanced settings.
+4. Paste the secrets above.
+5. Deploy.
 
 The dashboard reads online Hopsworks feature groups. It does not need local `.env`
 or a local cache when deployed.

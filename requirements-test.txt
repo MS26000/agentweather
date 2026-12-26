@@ -1,2 +1,2 @@
--r requirements-dashboard.txt
+-r requirements.txt
 pytest
