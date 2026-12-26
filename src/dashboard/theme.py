@@ -181,6 +181,34 @@ def theme_css(mode, motion=True):
       .weather-hero .weather-icon {{
         float:right; font-size: 3.8rem; animation: iconFloat 3.5s ease-in-out infinite;
       }}
+      .alert-banner {{
+        display:flex; align-items:center; gap:.8rem; margin:.7rem 0 1rem;
+        padding:.85rem 1.1rem; border-radius:16px;
+        background: rgba(255,255,255,.88); color:#123042;
+        border-left: 5px solid #168AAD;
+        box-shadow: 0 10px 28px rgba(20,66,84,.12);
+        backdrop-filter: blur(16px);
+      }}
+      .alert-banner strong {{
+        padding:.25rem .55rem; border-radius:999px;
+        background:#168AAD; color:#fff;
+      }}
+      .alert-banner.level-2 {{ border-left-color:#f2a900; }}
+      .alert-banner.level-2 strong {{ background:#f2a900; color:#3d2c00; }}
+      .alert-banner.level-3 {{ border-left-color:#d64045; }}
+      .alert-banner.level-3 strong {{ background:#d64045; }}
+      .weather-report-card {{
+        margin:.6rem 0 1.2rem; padding:1.35rem 1.5rem;
+        border-radius:22px; background:rgba(255,255,255,.82);
+        border:1px solid rgba(255,255,255,.92);
+        box-shadow:0 16px 42px rgba(20,66,84,.14);
+        backdrop-filter:blur(18px); color:#123042;
+      }}
+      .weather-report-card h3 {{
+        margin:0 0 .65rem; font-size:1.55rem; color:#123042;
+      }}
+      .weather-report-card p {{ line-height:1.65; margin:0 0 .8rem; }}
+      .weather-report-card small {{ color:#315568; }}
       @keyframes sunPulse {{ 50% {{ transform: scale(1.08); }} }}
       @keyframes cloudDrift {{ to {{ transform: translateX(calc(100vw + 420px)); }} }}
       @keyframes rainFall {{ to {{ transform: translateY(110px); }} }}
@@ -190,6 +218,25 @@ def theme_css(mode, motion=True):
       @media (prefers-reduced-motion: reduce) {{
         .weather-backdrop *, .weather-backdrop *::before,
         .weather-backdrop *::after {{ animation: none !important; }}
+      }}
+      @media (max-width: 760px) {{
+        [data-testid="stMainBlockContainer"] {{ padding: 1rem .75rem 3rem; }}
+        .weather-title {{ padding: 1rem; border-radius: 18px; }}
+        .weather-title h1 {{ font-size: 2rem; }}
+        .weather-title p {{ font-size: .95rem; }}
+        [data-testid="stButtonGroup"] {{ padding: .35rem; }}
+        [data-testid="stButtonGroup"] [role="radiogroup"] {{
+          flex-wrap: wrap;
+          gap: .35rem;
+        }}
+        [data-testid="stButtonGroup"] button[data-variant="pills"] {{
+          flex: 1 1 auto;
+          min-width: 7rem;
+          padding: .45rem .65rem !important;
+        }}
+        .weather-hero {{ padding: 1rem; border-radius: 18px; }}
+        .weather-hero .weather-icon {{ font-size: 2.8rem; }}
+        [data-testid="stMetric"] {{ min-width: 0; }}
       }}
       {motion_css}
     </style>

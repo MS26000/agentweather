@@ -1,4 +1,5 @@
 """AgentWeather Streamlit dashboard."""
+import html
 import os
 from pathlib import Path
 
@@ -6,9 +7,12 @@ import pandas as pd
 import streamlit as st
 
 from src.analysis.explain import explain_current_models
-from src.dashboard.data import (failed_calls, latest_alerts, latest_drift_metrics,
+from src.dashboard.data import (drift_health, failed_calls, forecast_timeline,
+                                latest_alerts, latest_drift_event,
+                                latest_drift_metrics, latest_feature_time,
                                 latest_forecast, latest_report, load_data)
 from src.dashboard.theme import dynamic_mode, theme_css
+from src.training.train import load_router
 from src.utils.hops import get_fs
 
 st.set_page_config(page_title="AgentWeather", page_icon="🌦️", layout="wide")
@@ -34,7 +38,12 @@ def dashboard_data():
     except Exception as exc:
         explanations, explanation_errors = {}, {
             "global": f"{type(exc).__name__}: {exc}"}
-    return data, errors, explanations, explanation_errors
+    try:
+        router = load_router(project.get_model_registry())
+    except Exception as exc:
+        router = None
+        errors["router"] = f"{type(exc).__name__}: {exc}"
+    return data, errors, explanations, explanation_errors, router
 
 
 def metric_label(name):
@@ -65,6 +74,49 @@ def forecast_value(value, metric, decimals=1):
     return f"{value:.{decimals}f}"
 
 
+def aqi_category(value):
+    if pd.isna(value):
+        return "N/A"
+    if value <= 50:
+        return "Good"
+    if value <= 100:
+        return "Moderate"
+    if value <= 150:
+        return "Unhealthy for sensitive groups"
+    if value <= 200:
+        return "Unhealthy"
+    if value <= 300:
+        return "Very unhealthy"
+    return "Hazardous"
+
+
+def forecast_summary(frame):
+    values = frame.set_index("metric")["forecast"].astype(float).to_dict()
+    rain = values.get("rain_prob", 0)
+    temp = values.get("temp_c", 20)
+    wind = values.get("wind_kmh", 0)
+    return {
+        "AQI": f"{aqi_category(values.get('aqi', 0))}",
+        "Rain": "Likely" if rain >= .5 else "Unlikely",
+        "Temperature": "Hot" if temp >= 35 else "Cold" if temp <= 5 else "Comfortable",
+        "Wind": "Strong" if wind >= 30 else "Moderate" if wind >= 15 else "Calm",
+    }
+
+
+def show_alert_banner(data):
+    alerts = latest_alerts(data["alerts"])
+    if alerts is None or alerts.empty:
+        st.success("No active alerts in the latest forecast.")
+        return
+    alert = alerts.sort_values("level", ascending=False).iloc[0]
+    level = int(alert["level"])
+    label = {1: "Advisory", 2: "Warning", 3: "Severe"}.get(level, "Alert")
+    headline = html.escape(str(alert["headline"]))
+    st.markdown(
+        f'<div class="alert-banner level-{level}"><strong>{label}</strong>'
+        f'<span>{headline}</span></div>', unsafe_allow_html=True)
+
+
 def apply_weather_theme(frame):
     motion = st.sidebar.toggle("Ambient animation", value=True)
     mode = dynamic_mode(frame)
@@ -88,6 +140,17 @@ def show_weather_hero(frame, mode):
         unsafe_allow_html=True)
 
 
+def show_freshness(data):
+    latest = latest_feature_time(data["features"])
+    if latest is None:
+        st.warning("Latest feature hour is unavailable.")
+        return
+    age = pd.Timestamp.now(tz="UTC") - latest
+    status = "Fresh" if age <= pd.Timedelta(hours=3) else "Stale"
+    st.caption(f"Feature-store status: online | Latest feature hour: {latest} "
+               f"| {status} ({age.total_seconds() / 3600:.1f}h old)")
+
+
 def show_forecast(data):
     frame = latest_forecast(data["forecast"])
     if frame is None:
@@ -96,8 +159,36 @@ def show_forecast(data):
     st.subheader("Latest forecast")
     mode = apply_weather_theme(frame)
     show_weather_hero(frame, mode)
+    show_alert_banner(data)
+    show_freshness(data)
     st.caption(f"Issued {frame['issue_time'].iloc[0]} | target "
                f"{frame['target_time'].iloc[0]}")
+    summary = forecast_summary(frame)
+    columns = st.columns(4)
+    for column, (label, value) in zip(columns, summary.items()):
+        column.metric(label, value)
+
+    st.subheader("Current vs 24-hour forecast")
+    current = frame.set_index("metric")["persistence"].astype(float)
+    future = frame.set_index("metric")["forecast"].astype(float)
+    compare = st.columns(4)
+    for i, metric in enumerate(["temp_c", "humidity", "aqi", "rain_prob"]):
+        current_value = current.get(metric)
+        future_value = future.get(metric)
+        compare[i].metric(
+            metric_label(metric),
+            forecast_value(future_value, metric),
+            f"now {forecast_value(current_value, metric)}")
+
+    st.subheader("24-hour forecast timeline")
+    timeline_metric = st.selectbox("Timeline metric", sorted(frame["metric"]),
+                                   format_func=metric_label)
+    timeline = forecast_timeline(data["forecast"], timeline_metric)
+    if timeline is None:
+        st.info("No historical forecast timeline is available.")
+    else:
+        st.line_chart(timeline.set_index("issue_time")["forecast"])
+
     table = frame[["metric", "forecast", "persistence", "actual", "model"]].copy()
     table["metric"] = table["metric"].map(metric_label)
     st.dataframe(table, hide_index=True, width="stretch")
@@ -118,9 +209,14 @@ def show_forecast(data):
 def show_report_alerts(data):
     report = latest_report(data["reports"])
     if report is not None:
-        st.subheader(report["headline"])
-        st.write(report["body"])
-        st.caption(f"{report['source']} | {report['created_at']}")
+        headline = html.escape(str(report["headline"]))
+        body = html.escape(str(report["body"]))
+        source = html.escape(str(report["source"]))
+        created = html.escape(str(report["created_at"]))
+        st.markdown(
+            f'<div class="weather-report-card"><h3>{headline}</h3>'
+            f'<p>{body}</p><small>{source} | {created}</small></div>',
+            unsafe_allow_html=True)
     else:
         st.info("No report log rows are available.")
 
@@ -137,8 +233,31 @@ def show_report_alerts(data):
         st.success("No active alerts in the latest forecast.")
 
 
-def show_activity(data):
+def show_activity(data, router):
+    st.subheader("Agent activity")
+    forecast = latest_forecast(data["forecast"])
+    report = latest_report(data["reports"])
+    event = latest_drift_event(data["drift_events"])
     calls = failed_calls(data["calls"])
+    columns = st.columns(4)
+    columns[0].metric("Latest forecast",
+                      str(forecast["issue_time"].iloc[0]) if forecast is not None else "N/A")
+    columns[1].metric("Latest report",
+                      str(report["created_at"]) if report is not None else "N/A")
+    columns[2].metric("Failed calls", 0 if calls is None else len(calls))
+    columns[3].metric("Latest drift action",
+                      str(event["action"]) if event is not None else "None")
+
+    st.subheader("Model and service status")
+    if router is None:
+        st.warning("Model router is unavailable.")
+    else:
+        rows = [{"target": target, "candidate": entry["candidate"],
+                 "version": entry.get("version", 0)}
+                for target, entry in router["targets"].items()]
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+        st.caption(f"Router validation start: {router.get('validation_start', 'N/A')}")
+
     st.subheader("Failed agent calls")
     if calls is None or calls.empty:
         st.success("No failed agent calls are available.")
@@ -161,6 +280,8 @@ def show_drift(data):
     if metrics is None:
         st.info("No drift measurements are available.")
     else:
+        status, detail = drift_health(data["drift_metrics"])
+        st.metric("Drift health", status, detail)
         st.dataframe(metrics, hide_index=True, width="stretch")
 
     events = data["drift_events"]
@@ -187,6 +308,10 @@ def show_explanations(explanations, errors):
         st.info("The routed candidate is the naive baseline, so there are no model features.")
         return
     st.caption(f"Method: {method}")
+    st.subheader("Why this forecast?")
+    top = frame.head(5)
+    st.caption("Top feature impacts for the latest issue hour")
+    st.metric("Largest impact", str(top.iloc[0]["feature"]))
     st.bar_chart(frame.set_index("feature")["importance"])
     st.dataframe(frame, hide_index=True, width="stretch")
 
@@ -198,7 +323,15 @@ def show_eda():
     if not files:
         st.info("No EDA HTML reports have been generated.")
         return
+    descriptions = {
+        "aqi_daily.html": "Daily mean AQI by Open-Meteo and OpenWeather.",
+        "hourly_profile.html": "Average daily temperature, humidity, UV, and AQI profiles.",
+        "aqi_by_month.html": "AQI distributions by calendar month.",
+        "rain_by_month.html": "Share of rainy hours by month.",
+        "openweather_gaps.html": "OpenWeather PM2.5 missing-data gaps.",
+    }
     selected = st.selectbox("EDA report", [f.name for f in files])
+    st.caption(descriptions.get(selected, "Generated exploratory data analysis report."))
     st.iframe(html / selected, width="stretch", height=650)
 
 
@@ -209,7 +342,7 @@ def main():
         '<p>24-hour forecasts, alerts, reports and drift monitoring</p></div>',
         unsafe_allow_html=True)
     try:
-        data, errors, explanations, explanation_errors = dashboard_data()
+        data, errors, explanations, explanation_errors, router = dashboard_data()
     except Exception as exc:
         st.error(f"Could not connect to Hopsworks: {type(exc).__name__}: {exc}")
         st.stop()
@@ -228,7 +361,7 @@ def main():
     elif section == "Report & alerts":
         show_report_alerts(data)
     elif section == "Agent activity":
-        show_activity(data)
+        show_activity(data, router)
     elif section == "Drift":
         show_drift(data)
     elif section == "Explanations":

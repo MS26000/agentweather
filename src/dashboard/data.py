@@ -8,6 +8,7 @@ GROUPS = {
     "drift_metrics": ("drift_metrics", 1),
     "drift_events": ("drift_log", 1),
     "calls": ("agent_call_log", 1),
+    "features": ("weather_features", 3),
 }
 
 
@@ -70,3 +71,45 @@ def failed_calls(frame):
     out = frame.copy()
     out["called_at"] = pd.to_datetime(out["called_at"], utc=True)
     return out[out["status"] != "ok"].sort_values("called_at", ascending=False)
+
+
+def forecast_timeline(frame, metric, hours=24):
+    """Latest 24 issue-hour forecasts for one metric."""
+    if frame is None or frame.empty:
+        return None
+    out = frame.copy()
+    out["issue_time"] = pd.to_datetime(out["issue_time"], utc=True)
+    out = out[out["metric"] == metric].sort_values("issue_time")
+    return out.tail(hours)[["issue_time", "forecast", "persistence", "model"]]
+
+
+def latest_feature_time(frame):
+    if frame is None or frame.empty:
+        return None
+    out = frame.copy()
+    out["ts_utc"] = pd.to_datetime(out["ts_utc"], utc=True)
+    return out["ts_utc"].max()
+
+
+def latest_drift_event(frame):
+    if frame is None or frame.empty:
+        return None
+    out = frame.copy()
+    out["event_time"] = pd.to_datetime(out["event_time"], utc=True)
+    return out.loc[out["event_time"].idxmax()]
+
+
+def drift_health(frame):
+    if frame is None or frame.empty:
+        return "No data", "No drift measurements are available."
+    out = frame.copy()
+    latest = out["check_hour_id"].max()
+    current = out[out["check_hour_id"] == latest]
+    if (current["drifted"] == 1).any():
+        return "Drift detected", "One or more current measurements crossed its threshold."
+    score = current["score"].astype(float)
+    threshold = current["threshold"].astype(float)
+    ratio = (score / threshold).replace([float("inf"), float("-inf")], float("nan"))
+    if ratio.notna().any() and ratio.max() >= 0.8:
+        return "Watch", "One or more measurements are approaching its threshold."
+    return "Normal", "Current measurements are within their thresholds."

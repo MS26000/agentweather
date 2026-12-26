@@ -1,7 +1,9 @@
 """Focused tests for dashboard data shaping."""
 import pandas as pd
 
-from src.dashboard.data import (failed_calls, latest_alerts, latest_drift_metrics,
+from src.dashboard.data import (drift_health, failed_calls, forecast_timeline,
+                                latest_alerts, latest_drift_event,
+                                latest_drift_metrics, latest_feature_time,
                                 latest_forecast, latest_report)
 
 
@@ -44,3 +46,31 @@ def test_latest_drift_and_failed_calls():
         "status": ["ok", "http_error"],
     })
     assert len(failed_calls(calls)) == 1
+
+
+def test_timeline_freshness_and_drift_health():
+    ledger = pd.DataFrame({
+        "issue_time": ["2026-12-25T10:00:00Z", "2026-12-25T11:00:00Z"],
+        "metric": ["aqi", "aqi"],
+        "forecast": [100.0, 110.0],
+        "persistence": [90.0, 95.0],
+        "model": ["ridge", "ridge"],
+    })
+    assert len(forecast_timeline(ledger, "aqi")) == 2
+
+    features = pd.DataFrame({"ts_utc": ["2026-12-25T10:00:00Z"]})
+    assert latest_feature_time(features).hour == 10
+
+    drift = pd.DataFrame({
+        "check_hour_id": [1, 1],
+        "score": [0.4, 0.9],
+        "threshold": [1.0, 1.0],
+        "drifted": [0, 0],
+    })
+    assert drift_health(drift)[0] == "Watch"
+
+    events = pd.DataFrame({
+        "event_time": ["2026-12-25T10:00:00Z", "2026-12-25T11:00:00Z"],
+        "action": ["none", "training_requested"],
+    })
+    assert latest_drift_event(events)["action"] == "training_requested"

@@ -1,7 +1,7 @@
 """Focused tests for dynamic weather theme selection."""
 import pandas as pd
 
-from app import forecast_value
+from app import forecast_summary, forecast_value
 from src.dashboard.theme import MODES, dynamic_mode, theme_css
 
 
@@ -48,3 +48,23 @@ def test_title_card_css_is_high_contrast():
     css = theme_css("clear")
     assert ".weather-title" in css
     assert "rgba(255, 255, 255, .88)" in css
+
+
+def test_forecast_summary():
+    frame = pd.DataFrame({
+        "metric": ["aqi", "rain_prob", "temp_c", "wind_kmh"],
+        "forecast": [160.0, 0.8, 38.0, 35.0],
+    })
+    summary = forecast_summary(frame)
+    assert summary["AQI"] == "Unhealthy"
+    assert summary["Rain"] == "Likely"
+    assert summary["Temperature"] == "Hot"
+    assert summary["Wind"] == "Strong"
+
+
+def test_forecast_summary_handles_missing_aqi():
+    frame = pd.DataFrame({
+        "metric": ["aqi", "rain_prob", "temp_c", "wind_kmh"],
+        "forecast": [float("nan"), 0.1, 20.0, 5.0],
+    })
+    assert forecast_summary(frame)["AQI"] == "N/A"
