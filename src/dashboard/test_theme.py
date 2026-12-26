@@ -1,7 +1,7 @@
 """Focused tests for dynamic weather theme selection."""
 import pandas as pd
 
-from app import forecast_summary, forecast_value
+from app import footer_html, forecast_summary, forecast_value
 from src.dashboard.theme import MODES, dynamic_mode, theme_css
 
 
@@ -68,3 +68,12 @@ def test_forecast_summary_handles_missing_aqi():
         "forecast": [float("nan"), 0.1, 20.0, 5.0],
     })
     assert forecast_summary(frame)["AQI"] == "N/A"
+
+
+def test_footer_contains_profile_links():
+    footer = footer_html()
+    assert "Built by Muhammad Shahzad" in footer
+    assert "https://github.com/MS26000" in footer
+    assert "https://www.linkedin.com/in/muhammad-shahzad-0467b2276/" in footer
+    assert "https://huggingface.co/MS260000" in footer
+    assert "mailto:123muhammadshahzad26@gmail.com" in footer

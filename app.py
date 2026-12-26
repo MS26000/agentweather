@@ -64,6 +64,21 @@ def weather_icon(mode):
             "hot": "🌤️", "night": "🌙"}.get(mode, "🌦️")
 
 
+def footer_html():
+    links = [
+        ("GitHub", "https://github.com/MS26000"),
+        ("LinkedIn", "https://www.linkedin.com/in/muhammad-shahzad-0467b2276/"),
+        ("Hugging Face", "https://huggingface.co/MS260000"),
+        ("Email", "mailto:123muhammadshahzad26@gmail.com"),
+    ]
+    rendered = " · ".join(
+        f'<a href="{html.escape(url)}" target="_blank" rel="noopener noreferrer">'
+        f'{html.escape(label)}</a>' for label, url in links)
+    return (
+        '<div class="app-footer"><strong>Built by Muhammad Shahzad</strong>'
+        f'<span>{rendered}</span></div>')
+
+
 def forecast_value(value, metric, decimals=1):
     if value is None or pd.isna(value):
         return "N/A"
@@ -368,6 +383,7 @@ def main():
         show_explanations(explanations, explanation_errors)
     elif section == "EDA":
         show_eda()
+    st.markdown(footer_html(), unsafe_allow_html=True)
 
 
 if __name__ == "__main__":

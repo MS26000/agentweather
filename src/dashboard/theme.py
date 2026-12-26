@@ -68,6 +68,32 @@ def theme_css(mode, motion=True):
         font-size: 1.05rem;
         font-weight: 520;
       }}
+      .app-footer {{
+        margin-top: 2.2rem;
+        padding: 1rem 1.2rem;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, .72);
+        border: 1px solid rgba(255, 255, 255, .82);
+        box-shadow: 0 10px 28px rgba(20, 66, 84, .10);
+        backdrop-filter: blur(16px);
+        color: #315568;
+        text-align: center;
+      }}
+      .app-footer strong {{
+        display: block;
+        margin-bottom: .35rem;
+        color: #123042;
+      }}
+      .app-footer span {{
+        display: block;
+        line-height: 1.7;
+      }}
+      .app-footer a {{
+        color: #07506a;
+        font-weight: 650;
+        text-decoration: none;
+      }}
+      .app-footer a:hover {{ text-decoration: underline; }}
       [data-testid="stMainBlockContainer"] {{
         max-width: 1180px;
         padding-top: 2.2rem;
@@ -236,6 +262,7 @@ def theme_css(mode, motion=True):
         }}
         .weather-hero {{ padding: 1rem; border-radius: 18px; }}
         .weather-hero .weather-icon {{ font-size: 2.8rem; }}
+        .app-footer {{ padding: .85rem; }}
         [data-testid="stMetric"] {{ min-width: 0; }}
       }}
       {motion_css}
