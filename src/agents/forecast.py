@@ -40,6 +40,14 @@ def latest_complete_hour(df):
     return df.index[complete].max()
 
 
+def latest_issue_hour(df):
+    """Newest hour with every model feature available."""
+    complete = df[feature_columns(df)].notna().all(axis=1)
+    if not complete.any():
+        raise ValueError("no feature row has all model inputs")
+    return df.index[complete].max()
+
+
 def forecast(df, times, router, cache):
     """Return (forecast, baseline) tables: one row per issue hour, one column per metric."""
     X, base, seq = inference_set(df, times)
@@ -53,7 +61,10 @@ def forecast(df, times, router, cache):
             if key not in preds:
                 preds[key] = cache[key].predict(X, base, seq)
             P = preds[key]
-        fc[m] = to_metrics(P)[m]
+        values = to_metrics(P)[m]
+        if values.isna().any():
+            values = to_metrics(base)[m]
+        fc[m] = values
     return pd.DataFrame(fc), to_metrics(base)
 
 

@@ -6,8 +6,9 @@ from typing import Annotated, Any, TypedDict
 import pandas as pd
 from langgraph.graph import END, START, StateGraph
 
-from src.agents.forecast import forecast, latest_complete_hour, load_models
-from src.agents.ledger import HORIZON, get_ledger, hour_id, last_issued, ledger_rows
+from src.agents.forecast import forecast, latest_issue_hour, load_models
+from src.agents.ledger import (HORIZON, get_ledger, hour_id, last_issued,
+                               latest_complete, ledger_rows)
 from src.agents.llm import CallLog, reword_alert
 from src.agents.report import write_report
 from src.agents.rules import evaluate
@@ -77,11 +78,12 @@ def last_report_time(fs):
 
 def forecast_agent(state):
     df, fs, router = state["df"], state["fs"], state["router"]
-    t_last = latest_complete_hour(df)
+    t_last = latest_issue_hour(df)
     base = {"issue_time": t_last, "target_time": t_last + HORIZON}
     fg = get_ledger(fs)
     done = last_issued(fg)
-    if done is not None and done >= hour_id(t_last) and not state.get("force"):
+    complete = latest_complete(fg, hour_id(t_last))
+    if done is not None and done >= hour_id(t_last) and complete and not state.get("force"):
         return {**base, "new_forecast": False,
                 "notes": [f"forecast: already issued for {t_last}"]}
     cache = load_models(state["project"].get_model_registry(), router)

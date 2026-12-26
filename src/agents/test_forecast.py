@@ -3,7 +3,7 @@ import unittest
 
 import pandas as pd
 
-from src.agents.forecast import latest_complete_hour
+from src.agents.forecast import latest_complete_hour, latest_issue_hour
 from src.models.zoo import L, SEQ_COLS
 
 
@@ -30,6 +30,14 @@ class LatestCompleteHourTest(unittest.TestCase):
         df = pd.DataFrame(data, index=idx)
         df.loc[idx[-2], "temp_c"] = None
         self.assertEqual(latest_complete_hour(df), idx[-3])
+
+    def test_latest_issue_uses_complete_feature_hour(self):
+        idx = pd.date_range("2026-12-25", periods=L + 2, freq="h", tz="UTC")
+        data = {c: [1.0] * len(idx) for c in SEQ_COLS}
+        data["temp_c"] = [1.0] * len(idx)
+        df = pd.DataFrame(data, index=idx)
+        df.loc[idx[-1], "temp_c"] = None
+        self.assertEqual(latest_issue_hour(df), idx[-2])
 
 
 if __name__ == "__main__":

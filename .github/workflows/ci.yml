@@ -26,6 +26,8 @@ jobs:
           python -m pytest -q
           src/features/test_sources.py
           src/agents/test_forecast.py
+          src/agents/test_forecast_fallback.py
+          src/agents/test_ledger.py
           src/agents/test_graph.py
           src/models/test_sarimax_candidate.py
           src/analysis/test_explain.py

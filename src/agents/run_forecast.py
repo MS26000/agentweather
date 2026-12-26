@@ -3,8 +3,9 @@ import sys
 
 import pandas as pd
 
-from src.agents.forecast import forecast, latest_complete_hour, load_models
-from src.agents.ledger import HORIZON, get_ledger, hour_id, last_issued, ledger_rows
+from src.agents.forecast import forecast, latest_issue_hour, load_models
+from src.agents.ledger import (HORIZON, get_ledger, hour_id, last_issued,
+                               latest_complete, ledger_rows)
 from src.features.load import load_features
 from src.training.train import load_router
 from src.utils.hops import get_fs
@@ -13,10 +14,10 @@ from src.utils.hops import get_fs
 def main():
     df = load_features(refresh=True)
     project, fs = get_fs()
-    t_last = latest_complete_hour(df)
+    t_last = latest_issue_hour(df)
     fg = get_ledger(fs)
     done = last_issued(fg)
-    if done is not None and done >= hour_id(t_last):
+    if done is not None and done >= hour_id(t_last) and latest_complete(fg, hour_id(t_last)):
         print("Already forecast for", t_last)
         return
     mr = project.get_model_registry()

@@ -28,6 +28,20 @@ def last_issued(fg):
     return int(ids["issue_hour_id"].max()) if len(ids) else None
 
 
+def latest_complete(fg, issue_hour_id):
+    """Whether the latest issue hour has a forecast for every metric."""
+    try:
+        rows = fg.select(["issue_hour_id", "metric", "forecast"]).read(online=True)
+    except Exception as e:
+        print("Could not inspect the ledger:", type(e).__name__)
+        return False
+    latest = rows[rows["issue_hour_id"] == issue_hour_id]
+    if latest.empty:
+        return False
+    return (latest["forecast"].notna().all()
+            and latest["metric"].nunique() == 8)
+
+
 def ledger_rows(fc, bl, router, created_at):
     rows = []
     for t in fc.index:
