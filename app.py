@@ -217,19 +217,21 @@ def main():
             for name, error in errors.items():
                 st.warning(f"{name}: {error}")
 
-    tab_forecast, tab_report, tab_activity, tab_drift, tab_explain, tab_eda = st.tabs(
-        ["Forecast", "Report & alerts", "Agent activity", "Drift", "Explanations", "EDA"])
-    with tab_forecast:
+    section = st.pills(
+        "Dashboard section",
+        ["Forecast", "Report & alerts", "Agent activity", "Drift", "Explanations", "EDA"],
+        default="Forecast", label_visibility="collapsed", width="stretch")
+    if section == "Forecast":
         show_forecast(data)
-    with tab_report:
+    elif section == "Report & alerts":
         show_report_alerts(data)
-    with tab_activity:
+    elif section == "Agent activity":
         show_activity(data)
-    with tab_drift:
+    elif section == "Drift":
         show_drift(data)
-    with tab_explain:
+    elif section == "Explanations":
         show_explanations(explanations, explanation_errors)
-    with tab_eda:
+    elif section == "EDA":
         show_eda()
 
 
