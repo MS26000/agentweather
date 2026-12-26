@@ -4,6 +4,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from src.analysis.explain import explain_current_models
 from src.dashboard.data import (failed_calls, latest_alerts, latest_drift_metrics,
                                 latest_forecast, latest_report, load_data)
 from src.utils.hops import get_fs
@@ -24,8 +25,14 @@ def configure_secrets():
 
 @st.cache_data(ttl=300, show_spinner=False)
 def dashboard_data():
-    _, fs = get_fs()
-    return load_data(fs)
+    project, fs = get_fs()
+    data, errors = load_data(fs)
+    try:
+        explanations, explanation_errors = explain_current_models(project, fs)
+    except Exception as exc:
+        explanations, explanation_errors = {}, {
+            "global": f"{type(exc).__name__}: {exc}"}
+    return data, errors, explanations, explanation_errors
 
 
 def metric_label(name):
@@ -113,6 +120,24 @@ def show_drift(data):
                      hide_index=True, width="stretch")
 
 
+def show_explanations(explanations, errors):
+    if errors:
+        for metric, error in errors.items():
+            st.warning(f"{metric}: {error}")
+    if not explanations:
+        st.info("No model explanations are available.")
+        return
+    metric = st.selectbox("Metric", sorted(explanations))
+    frame = explanations[metric].sort_values("importance", ascending=False)
+    method = frame["method"].iloc[0]
+    if method == "baseline":
+        st.info("The routed candidate is the naive baseline, so there are no model features.")
+        return
+    st.caption(f"Method: {method}")
+    st.bar_chart(frame.set_index("feature")["importance"])
+    st.dataframe(frame, hide_index=True, width="stretch")
+
+
 def show_eda():
     html = Path("reports/eda")
     files = sorted(html.glob("*.html"))
@@ -128,7 +153,7 @@ def main():
     st.title("AgentWeather")
     st.caption("24-hour forecasts, alerts, reports and drift monitoring")
     try:
-        data, errors = dashboard_data()
+        data, errors, explanations, explanation_errors = dashboard_data()
     except Exception as exc:
         st.error(f"Could not connect to Hopsworks: {type(exc).__name__}: {exc}")
         st.stop()
@@ -138,8 +163,8 @@ def main():
             for name, error in errors.items():
                 st.warning(f"{name}: {error}")
 
-    tab_forecast, tab_report, tab_activity, tab_drift, tab_eda = st.tabs(
-        ["Forecast", "Report & alerts", "Agent activity", "Drift", "EDA"])
+    tab_forecast, tab_report, tab_activity, tab_drift, tab_explain, tab_eda = st.tabs(
+        ["Forecast", "Report & alerts", "Agent activity", "Drift", "Explanations", "EDA"])
     with tab_forecast:
         show_forecast(data)
     with tab_report:
@@ -148,6 +173,8 @@ def main():
         show_activity(data)
     with tab_drift:
         show_drift(data)
+    with tab_explain:
+        show_explanations(explanations, explanation_errors)
     with tab_eda:
         show_eda()
 
