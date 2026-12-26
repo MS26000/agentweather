@@ -2,7 +2,8 @@
 import pandas as pd
 
 
-MODES = ("dynamic", "clear", "rain", "storm", "hot", "night")
+MODES = ("clear", "rain", "storm", "hot", "night")
+APPEARANCES = ("light", "dark")
 
 
 def dynamic_mode(frame):
@@ -26,7 +27,7 @@ def dynamic_mode(frame):
     return "clear"
 
 
-def theme_css(mode, motion=True):
+def theme_css(mode, appearance="light", motion=True):
     """Return an animated weather background and polished dashboard styling."""
     motion_css = "" if motion else """
       .weather-backdrop *, .weather-backdrop *::before,
@@ -40,7 +41,7 @@ def theme_css(mode, motion=True):
         --weather-text: #123042;
       }}
       [data-testid="stAppViewContainer"] {{
-        background: linear-gradient(135deg, #dff7ff 0%, #b7dcf5 55%, #f5fbff 100%);
+        background: transparent;
         color: var(--weather-text);
       }}
       [data-testid="stHeader"] {{ background: transparent; }}
@@ -57,6 +58,17 @@ def theme_css(mode, motion=True):
         border-right: 1px solid rgba(255, 255, 255, .5);
         z-index: 2;
       }}
+      [data-testid="stAppViewContainer"]:has(.weather-backdrop.dark) {{
+        color: #eaf8ff;
+      }}
+      [data-testid="stAppViewContainer"]:has(.weather-backdrop.dark)
+        [data-testid="stDataFrame"],
+      [data-testid="stAppViewContainer"]:has(.weather-backdrop.dark)
+        [data-testid="stMetric"] {{
+        background: rgba(10, 24, 39, .72);
+        border-color: rgba(255, 255, 255, .18);
+      }}
+      .weather-backdrop.dark {{ filter: brightness(.72) saturate(.9); }}
       [data-testid="stTab"] {{
         background: rgba(255, 255, 255, .55);
         border-radius: 12px 12px 0 0;
@@ -148,7 +160,7 @@ def theme_css(mode, motion=True):
       }}
       {motion_css}
     </style>
-    <div class="weather-backdrop {mode}">
+    <div class="weather-backdrop {mode} {appearance}">
       <div class="stars"></div><div class="sun"></div>
       <div class="cloud cloud-a"></div><div class="cloud cloud-b"></div>
       <div class="rain-layer"></div><div class="lightning"></div>
