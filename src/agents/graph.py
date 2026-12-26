@@ -19,6 +19,7 @@ from src.utils.hops import get_fs
 WRITE = {"start_offline_materialization": False}
 NEW_ALERT_REPORT_GAP = pd.Timedelta(hours=3)
 DAILY_REPORT_GAP = pd.Timedelta(hours=24)
+PROMPT_MAX, RESPONSE_MAX = 700, 500
 
 
 class State(TypedDict, total=False):
@@ -158,14 +159,22 @@ def persist(state):
     log = state["log"]
     n = len(log.rows)
     if state["write"] and n:
-        fr = log.frame()
-        fr["called_at"] = pd.to_datetime(fr["called_at"], utc=True)
-        fr["attempt"] = fr["attempt"].astype("int64")
-        fr["latency_ms"] = fr["latency_ms"].astype("int64")
+        fr = prepare_call_log(log.frame())
         log_fg(state["fs"], "agent_call_log", "Every LLM call: prompt, response, latency, status",
                ["call_id"], "called_at").insert(fr, write_options=WRITE)
     failed = sum(1 for r in log.rows if r["status"] != "ok")
     return {"notes": [f"llm calls: {n} ({failed} not ok)"]}
+
+
+def prepare_call_log(fr):
+    """Convert types and fit text fields to the online feature-group schema."""
+    fr = fr.copy()
+    fr["called_at"] = pd.to_datetime(fr["called_at"], utc=True)
+    fr["attempt"] = fr["attempt"].astype("int64")
+    fr["latency_ms"] = fr["latency_ms"].astype("int64")
+    fr["prompt"] = fr["prompt"].str.slice(0, PROMPT_MAX)
+    fr["response"] = fr["response"].str.slice(0, RESPONSE_MAX)
+    return fr
 
 
 def build():
