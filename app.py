@@ -93,6 +93,7 @@ def show_forecast(data):
     if frame is None:
         st.info("No forecast ledger rows are available.")
         return
+    st.subheader("Latest forecast")
     mode = apply_weather_theme(frame)
     show_weather_hero(frame, mode)
     st.caption(f"Issued {frame['issue_time'].iloc[0]} | target "
@@ -155,6 +156,7 @@ def show_activity(data):
 
 
 def show_drift(data):
+    st.subheader("Latest drift measurements")
     metrics = latest_drift_metrics(data["drift_metrics"])
     if metrics is None:
         st.info("No drift measurements are available.")
@@ -177,6 +179,7 @@ def show_explanations(explanations, errors):
     if not explanations:
         st.info("No model explanations are available.")
         return
+    st.subheader("Model explanation")
     metric = st.selectbox("Metric", sorted(explanations))
     frame = explanations[metric].sort_values("importance", ascending=False)
     method = frame["method"].iloc[0]
@@ -189,6 +192,7 @@ def show_explanations(explanations, errors):
 
 
 def show_eda():
+    st.subheader("Exploratory data analysis")
     html = Path("reports/eda")
     files = sorted(html.glob("*.html"))
     if not files:
