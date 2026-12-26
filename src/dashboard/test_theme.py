@@ -77,3 +77,5 @@ def test_footer_contains_profile_links():
     assert "https://www.linkedin.com/in/muhammad-shahzad-0467b2276/" in footer
     assert "https://huggingface.co/MS260000" in footer
     assert "mailto:123muhammadshahzad26@gmail.com" in footer
+    assert "<svg" in footer
+    assert 'aria-label="GitHub"' in footer

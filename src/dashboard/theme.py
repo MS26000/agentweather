@@ -84,16 +84,37 @@ def theme_css(mode, motion=True):
         margin-bottom: .35rem;
         color: #123042;
       }}
-      .app-footer span {{
-        display: block;
-        line-height: 1.7;
+      .app-footer .profile-links {{
+        display:flex;
+        justify-content:center;
+        flex-wrap:wrap;
+        gap:.55rem;
+        margin-top:.35rem;
       }}
       .app-footer a {{
+        display:inline-flex;
+        align-items:center;
+        gap:.42rem;
+        padding:.45rem .72rem;
+        border-radius:999px;
+        background:rgba(235,248,252,.88);
+        border:1px solid rgba(22,138,173,.22);
         color: #07506a;
         font-weight: 650;
         text-decoration: none;
       }}
-      .app-footer a:hover {{ text-decoration: underline; }}
+      .app-footer a:hover {{
+        background:#168AAD;
+        color:#fff;
+        text-decoration:none;
+        transform:translateY(-1px);
+      }}
+      .app-footer svg {{
+        width:1.1rem;
+        height:1.1rem;
+        fill:currentColor;
+        flex:0 0 auto;
+      }}
       [data-testid="stMainBlockContainer"] {{
         max-width: 1180px;
         padding-top: 2.2rem;

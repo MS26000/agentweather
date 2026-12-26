@@ -66,17 +66,25 @@ def weather_icon(mode):
 
 def footer_html():
     links = [
-        ("GitHub", "https://github.com/MS26000"),
-        ("LinkedIn", "https://www.linkedin.com/in/muhammad-shahzad-0467b2276/"),
-        ("Hugging Face", "https://huggingface.co/MS260000"),
-        ("Email", "mailto:123muhammadshahzad26@gmail.com"),
+        ("GitHub", "https://github.com/MS26000", "github"),
+        ("LinkedIn", "https://www.linkedin.com/in/muhammad-shahzad-0467b2276/", "linkedin"),
+        ("Hugging Face", "https://huggingface.co/MS260000", "huggingface"),
+        ("Email", "mailto:123muhammadshahzad26@gmail.com", "email"),
     ]
-    rendered = " · ".join(
-        f'<a href="{html.escape(url)}" target="_blank" rel="noopener noreferrer">'
-        f'{html.escape(label)}</a>' for label, url in links)
+    icons = {
+        "github": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.3 11.3 0 0 0-3.6 22c.6.1.8-.2.8-.5v-2c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.2c0 .3.2.6.8.5A11.3 11.3 0 0 0 12 .7Z"/></svg>',
+        "linkedin": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 7.7H1.7V22h3.5V7.7ZM3.5 2A2.1 2.1 0 1 0 3.5 6.2 2.1 2.1 0 0 0 3.5 2ZM22.3 13.8c0-4.3-2.3-6.3-5.4-6.3-2.5 0-3.6 1.4-4.2 2.3V7.7H9.2V22h3.5v-7.1c0-1.9.4-3.7 2.7-3.7 2.3 0 2.3 2.1 2.3 3.8V22h3.5l1.1-8.2Z"/></svg>',
+        "huggingface": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-5 7.3a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm10 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM12 18c-2.4 0-4.4-1.2-5.3-3.1h10.6C16.4 16.8 14.4 18 12 18Zm-3.2-5.5c.6-.8 1.7-1.3 3.2-1.3s2.6.5 3.2 1.3c.2.3.1.7-.2.9-.3.2-.7.1-.9-.2-.4-.5-1.1-.8-2.1-.8s-1.7.3-2.1.8c-.2.3-.6.4-.9.2-.3-.2-.4-.6-.2-.9Z"/></svg>',
+        "email": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm9 9 8-6H4l8 6Zm0 2L4 9v9h16V9l-8 6Z"/></svg>',
+    }
+    rendered = " ".join(
+        f'<a href="{html.escape(url)}" target="_blank" rel="noopener noreferrer" '
+        f'aria-label="{html.escape(label)}" title="{html.escape(label)}">'
+        f'{icons[icon]}<span>{html.escape(label)}</span></a>'
+        for label, url, icon in links)
     return (
         '<div class="app-footer"><strong>Built by Muhammad Shahzad</strong>'
-        f'<span>{rendered}</span></div>')
+        f'<div class="profile-links">{rendered}</div></div>')
 
 
 def forecast_value(value, metric, decimals=1):
