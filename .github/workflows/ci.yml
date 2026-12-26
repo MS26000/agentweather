@@ -29,7 +29,12 @@ jobs:
           src/agents/test_forecast_fallback.py
           src/agents/test_ledger.py
           src/agents/test_graph.py
+          src/agents/test_rules.py
+          src/agents/test_llm.py
+          src/agents/test_report.py
           src/models/test_sarimax_candidate.py
+          src/features/test_transform.py
+          src/training/test_data.py
           src/analysis/test_explain.py
           src/dashboard/test_data.py
           src/dashboard/test_theme.py
