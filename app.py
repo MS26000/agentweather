@@ -204,8 +204,10 @@ def show_eda():
 
 def main():
     configure_secrets()
-    st.title("AgentWeather")
-    st.caption("24-hour forecasts, alerts, reports and drift monitoring")
+    st.markdown(
+        '<div class="weather-title"><h1>AgentWeather</h1>'
+        '<p>24-hour forecasts, alerts, reports and drift monitoring</p></div>',
+        unsafe_allow_html=True)
     try:
         data, errors, explanations, explanation_errors = dashboard_data()
     except Exception as exc:

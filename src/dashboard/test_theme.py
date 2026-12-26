@@ -2,7 +2,7 @@
 import pandas as pd
 
 from app import forecast_value
-from src.dashboard.theme import MODES, dynamic_mode
+from src.dashboard.theme import MODES, dynamic_mode, theme_css
 
 
 def test_dynamic_storm_mode():
@@ -42,3 +42,9 @@ def test_weather_modes_are_automatic():
 def test_missing_forecast_value_is_readable():
     assert forecast_value(float("nan"), "humidity", 0) == "N/A"
     assert forecast_value(0.5, "rain_prob") == "50%"
+
+
+def test_title_card_css_is_high_contrast():
+    css = theme_css("clear")
+    assert ".weather-title" in css
+    assert "rgba(255, 255, 255, .88)" in css

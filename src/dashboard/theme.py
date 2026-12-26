@@ -44,6 +44,30 @@ def theme_css(mode, motion=True):
         color: var(--weather-text);
       }}
       [data-testid="stHeader"] {{ background: transparent; }}
+      .weather-title {{
+        position: relative;
+        z-index: 3;
+        margin: 0 0 1.15rem;
+        padding: 1.15rem 1.35rem;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, .88);
+        border: 1px solid rgba(255, 255, 255, .95);
+        box-shadow: 0 14px 34px rgba(20, 66, 84, .14);
+        backdrop-filter: blur(18px);
+      }}
+      .weather-title h1 {{
+        margin: 0;
+        color: #123042 !important;
+        font-size: 2.55rem;
+        line-height: 1.1;
+        font-weight: 760;
+      }}
+      .weather-title p {{
+        margin: .35rem 0 0;
+        color: #315568 !important;
+        font-size: 1.05rem;
+        font-weight: 520;
+      }}
       [data-testid="stMainBlockContainer"] {{
         max-width: 1180px;
         padding-top: 2.2rem;
