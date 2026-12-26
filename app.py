@@ -7,6 +7,7 @@ import streamlit as st
 from src.analysis.explain import explain_current_models
 from src.dashboard.data import (failed_calls, latest_alerts, latest_drift_metrics,
                                 latest_forecast, latest_report, load_data)
+from src.dashboard.theme import MODES, dynamic_mode, theme_css
 from src.utils.hops import get_fs
 
 st.set_page_config(page_title="AgentWeather", page_icon="🌦️", layout="wide")
@@ -48,11 +49,42 @@ def metric_label(name):
     }.get(name, name)
 
 
+def weather_icon(mode):
+    return {"clear": "☀️", "rain": "🌧️", "storm": "⛈️",
+            "hot": "🌤️", "night": "🌙"}.get(mode, "🌦️")
+
+
+def apply_weather_theme(frame):
+    choice = st.sidebar.radio("Weather theme", MODES, horizontal=False)
+    motion = st.sidebar.toggle("Ambient animation", value=True)
+    mode = dynamic_mode(frame) if choice == "dynamic" else choice
+    st.markdown(theme_css(mode, motion), unsafe_allow_html=True)
+    return mode
+
+
+def show_weather_hero(frame, mode):
+    values = frame.set_index("metric")["forecast"].astype(float).to_dict()
+    labels = {"clear": "Clear and settled",
+              "rain": "Rain in the forecast",
+              "storm": "Stormy conditions",
+              "hot": "Hot weather",
+              "night": "Night forecast"}
+    st.markdown(
+        f'<div class="weather-hero"><span class="weather-icon">'
+        f'{weather_icon(mode)}</span><strong>{labels[mode]}</strong><br>'
+        f'{values.get("temp_c", 0):.1f} C · '
+        f'{values.get("humidity", 0):.0f}% humidity · '
+        f'{values.get("wind_kmh", 0):.0f} km/h wind</div>',
+        unsafe_allow_html=True)
+
+
 def show_forecast(data):
     frame = latest_forecast(data["forecast"])
     if frame is None:
         st.info("No forecast ledger rows are available.")
         return
+    mode = apply_weather_theme(frame)
+    show_weather_hero(frame, mode)
     st.caption(f"Issued {frame['issue_time'].iloc[0]} | target "
                f"{frame['target_time'].iloc[0]}")
     table = frame[["metric", "forecast", "persistence", "actual", "model"]].copy()

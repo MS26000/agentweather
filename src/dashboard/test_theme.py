@@ -1,0 +1,22 @@
+"""Focused tests for dynamic weather theme selection."""
+import pandas as pd
+
+from src.dashboard.theme import dynamic_mode
+
+
+def test_dynamic_storm_mode():
+    frame = pd.DataFrame({
+        "metric": ["rain_prob", "wind_kmh", "temp_c", "precip_mm"],
+        "forecast": [0.9, 40.0, 28.0, 5.0],
+        "target_time": ["2026-12-26T10:00:00Z"] * 4,
+    })
+    assert dynamic_mode(frame) == "storm"
+
+
+def test_dynamic_night_mode():
+    frame = pd.DataFrame({
+        "metric": ["rain_prob", "wind_kmh", "temp_c", "precip_mm"],
+        "forecast": [0.1, 5.0, 20.0, 0.0],
+        "target_time": ["2026-12-26T20:00:00Z"] * 4,
+    })
+    assert dynamic_mode(frame) == "night"

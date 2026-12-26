@@ -30,3 +30,4 @@ jobs:
           src/models/test_sarimax_candidate.py
           src/analysis/test_explain.py
           src/dashboard/test_data.py
+          src/dashboard/test_theme.py
