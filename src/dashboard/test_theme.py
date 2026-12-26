@@ -2,7 +2,7 @@
 import pandas as pd
 
 from app import forecast_value
-from src.dashboard.theme import APPEARANCES, MODES, dynamic_mode
+from src.dashboard.theme import MODES, dynamic_mode
 
 
 def test_dynamic_storm_mode():
@@ -35,8 +35,7 @@ def test_dynamic_rain_and_hot_modes():
     assert dynamic_mode(frame(0.1, 0.0, 38.0)) == "hot"
 
 
-def test_manual_choices_are_only_appearance():
-    assert APPEARANCES == ("light", "dark")
+def test_weather_modes_are_automatic():
     assert "dynamic" not in MODES
 
 

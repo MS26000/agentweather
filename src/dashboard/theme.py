@@ -3,7 +3,6 @@ import pandas as pd
 
 
 MODES = ("clear", "rain", "storm", "hot", "night")
-APPEARANCES = ("light", "dark")
 
 
 def dynamic_mode(frame):
@@ -27,7 +26,7 @@ def dynamic_mode(frame):
     return "clear"
 
 
-def theme_css(mode, appearance="light", motion=True):
+def theme_css(mode, motion=True):
     """Return an animated weather background and polished dashboard styling."""
     motion_css = "" if motion else """
       .weather-backdrop *, .weather-backdrop *::before,
@@ -57,20 +56,6 @@ def theme_css(mode, appearance="light", motion=True):
         backdrop-filter: blur(18px);
         border-right: 1px solid rgba(255, 255, 255, .5);
         z-index: 2;
-      }}
-      [data-testid="stAppViewContainer"]:has(.weather-backdrop.dark) {{
-        color: #eaf8ff;
-      }}
-      [data-testid="stAppViewContainer"]:has(.weather-backdrop.dark)
-        [data-testid="stDataFrame"],
-      [data-testid="stAppViewContainer"]:has(.weather-backdrop.dark)
-        [data-testid="stMetric"] {{
-        background: rgba(10, 24, 39, .72);
-        border-color: rgba(255, 255, 255, .18);
-      }}
-      .weather-backdrop.dark {{
-        background: linear-gradient(135deg, #071422, #0e3248, #1a4d61) !important;
-        filter: none;
       }}
       [data-testid="stTab"] {{
         background: rgba(255, 255, 255, .55);
@@ -163,7 +148,7 @@ def theme_css(mode, appearance="light", motion=True):
       }}
       {motion_css}
     </style>
-    <div class="weather-backdrop {mode} {appearance}">
+    <div class="weather-backdrop {mode}">
       <div class="stars"></div><div class="sun"></div>
       <div class="cloud cloud-a"></div><div class="cloud cloud-b"></div>
       <div class="rain-layer"></div><div class="lightning"></div>

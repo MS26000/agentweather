@@ -8,7 +8,7 @@ import streamlit as st
 from src.analysis.explain import explain_current_models
 from src.dashboard.data import (failed_calls, latest_alerts, latest_drift_metrics,
                                 latest_forecast, latest_report, load_data)
-from src.dashboard.theme import APPEARANCES, dynamic_mode, theme_css
+from src.dashboard.theme import dynamic_mode, theme_css
 from src.utils.hops import get_fs
 
 st.set_page_config(page_title="AgentWeather", page_icon="🌦️", layout="wide")
@@ -66,10 +66,9 @@ def forecast_value(value, metric, decimals=1):
 
 
 def apply_weather_theme(frame):
-    appearance = st.sidebar.radio("Appearance", APPEARANCES, horizontal=True)
     motion = st.sidebar.toggle("Ambient animation", value=True)
     mode = dynamic_mode(frame)
-    st.markdown(theme_css(mode, appearance, motion), unsafe_allow_html=True)
+    st.markdown(theme_css(mode, motion=motion), unsafe_allow_html=True)
     return mode
 
 
