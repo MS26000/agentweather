@@ -218,7 +218,8 @@ def main():
         print(f"\n[{r['level']}] {r['headline']} ({r['source']}, new={bool(r['is_new'])})")
         for k in ("msg_public", "msg_sensitive", "msg_workers"):
             if r[k]:
-                print(f"   {k[4:]}: {r[k]}")
+                safe = r[k].encode("ascii", "replace").decode("ascii")
+                print(f"   {k[4:]}: {safe}")
     if final.get("report"):
         print("\nREPORT:", final["report"]["headline"])
         print(final["report"]["body"])
