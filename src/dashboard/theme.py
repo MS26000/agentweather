@@ -57,7 +57,7 @@ def theme_css(mode, motion=True):
         border-right: 1px solid rgba(255, 255, 255, .5);
         z-index: 2;
       }}
-      [data-testid="stPills"] {{
+      [data-testid="stButtonGroup"] {{
         position: relative;
         z-index: 4;
         background: rgba(255, 255, 255, .94);
@@ -67,7 +67,10 @@ def theme_css(mode, motion=True):
         box-shadow: 0 10px 30px rgba(20, 66, 84, .16);
         backdrop-filter: blur(18px);
       }}
-      [data-testid="stPills"] button {{
+      [data-testid="stButtonGroup"] [role="radiogroup"] {{
+        gap: .45rem;
+      }}
+      [data-testid="stButtonGroup"] button[data-variant="pills"] {{
         background: rgba(235, 248, 252, .92) !important;
         color: #123042 !important;
         border: 1px solid rgba(22, 138, 173, .25) !important;
@@ -75,7 +78,7 @@ def theme_css(mode, motion=True):
         font-weight: 650 !important;
         opacity: 1 !important;
       }}
-      [data-testid="stPills"] button[aria-pressed="true"] {{
+      [data-testid="stButtonGroup"] button[data-variant="pills"][aria-checked="true"] {{
         background: #168AAD !important;
         color: #ffffff !important;
         border-color: #168AAD !important;
