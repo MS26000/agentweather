@@ -21,6 +21,7 @@ WRITE = {"start_offline_materialization": False}
 NEW_ALERT_REPORT_GAP = pd.Timedelta(hours=3)
 DAILY_REPORT_GAP = pd.Timedelta(hours=24)
 PROMPT_MAX, RESPONSE_MAX = 700, 500
+REPORT_BODY_MAX = 400
 
 
 class State(TypedDict, total=False):
@@ -139,15 +140,27 @@ def report_agent(state):
     now = pd.Timestamp.now(tz="UTC")
     rep, source = write_report(state["forecast"], state["target_time"],
                                state["alerts"], state["log"])
-    row = dict(issue_hour_id=hour_id(state["issue_time"]), issue_time=state["issue_time"],
-               created_at=now, trigger_reason=state["report_trigger"],
-               headline=rep["headline"], body=rep["body"], source=source)
+    row = prepare_report_row(dict(
+        issue_hour_id=hour_id(state["issue_time"]), issue_time=state["issue_time"],
+        created_at=now, trigger_reason=state["report_trigger"],
+        headline=rep["headline"], body=rep["body"], source=source))
     if state["write"]:
         log_fg(state["fs"], "report_log", "News-style weather reports",
                ["issue_hour_id"], "created_at").insert(
             pd.DataFrame([row]), write_options=WRITE)
     return {"report": rep,
             "notes": [f"report ({state['report_trigger']}, {source}): {rep['headline']}"]}
+
+
+def prepare_report_row(row):
+    """Fit report text to the online report-log schema."""
+    body = str(row["body"])
+    if len(body) > REPORT_BODY_MAX:
+        short = body[:REPORT_BODY_MAX - 3]
+        body = short.rsplit(" ", 1)[0] + "..."
+    row = row.copy()
+    row["body"] = body
+    return row
 
 
 def drift_agent(state):
