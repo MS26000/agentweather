@@ -180,7 +180,7 @@ def show_forecast(data):
         st.info("No forecast ledger rows are available.")
         return
     st.subheader("Latest forecast")
-    mode = apply_weather_theme(frame)
+    mode = dynamic_mode(frame)
     show_weather_hero(frame, mode)
     show_alert_banner(data)
     show_freshness(data)
@@ -374,6 +374,10 @@ def main():
         with st.expander("Data access warnings"):
             for name, error in errors.items():
                 st.warning(f"{name}: {error}")
+
+    latest = latest_forecast(data["forecast"])
+    if latest is not None:
+        apply_weather_theme(latest)
 
     section = st.pills(
         "Dashboard section",
