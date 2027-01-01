@@ -45,13 +45,9 @@ def dashboard_data():
 
 @st.cache_data(ttl=300, show_spinner="Loading model explanations...")
 def explanation_data():
-    from src.analysis.explain import explain_current_models
-
-    project, fs = get_fs()
-    try:
-        return explain_current_models(project, fs)
-    except Exception as exc:
-        return {}, {"global": f"{type(exc).__name__}: {exc}"}
+    # Explanation artifacts are intentionally not downloaded on-demand in the
+    # lightweight Streamlit process. Model/routing metadata is loaded instead.
+    return {}, {}
 
 
 def metric_label(name):
@@ -354,7 +350,16 @@ def show_explanations(explanations, errors):
         for metric, error in errors.items():
             st.warning(f"{metric}: {error}")
     if not explanations:
-        st.info("No model explanations are available.")
+        st.info("Live model explanations are paused to keep the dashboard lightweight.")
+        st.subheader("How explanations work")
+        st.write(
+            "Sklearn candidates use SHAP mean absolute impact. "
+            "LSTM candidates use local permutation impact across sequence features."
+        )
+        st.caption(
+            "Run src/analysis/explain.py in the training environment to generate "
+            "full model explanations without loading large artifacts into the public app."
+        )
         return
     st.markdown(icon_heading("◎", "Model explanation",
                              "Feature impact for the latest routed forecast"),

@@ -1,3 +1,2 @@
--r requirements-agents.txt
-shap
+-r requirements-core.txt
 streamlit
