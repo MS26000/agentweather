@@ -68,6 +68,28 @@ def theme_css(mode, motion=True):
         font-size: 1.05rem;
         font-weight: 520;
       }}
+      .icon-heading {{
+        display:flex; align-items:center; gap:.8rem;
+        margin:.55rem 0 .9rem; padding:.75rem 1rem;
+        border-radius:18px;
+        background:rgba(255,255,255,.76);
+        border:1px solid rgba(255,255,255,.86);
+        box-shadow:0 8px 24px rgba(20,66,84,.08);
+        backdrop-filter:blur(14px);
+      }}
+      .icon-heading-icon {{
+        display:grid; place-items:center; width:42px; height:42px;
+        border-radius:14px; flex:0 0 42px;
+        background:linear-gradient(135deg,#168AAD,#64b5d1);
+        color:#fff; font-size:1.25rem; font-weight:800;
+        box-shadow:0 8px 18px rgba(22,138,173,.24);
+      }}
+      .icon-heading h2 {{
+        margin:0; color:#123042; font-size:1.35rem;
+      }}
+      .icon-heading p {{
+        margin:.18rem 0 0; color:#315568; font-size:.92rem;
+      }}
       .app-footer {{
         margin-top: 2.2rem;
         padding: 1rem 1.2rem;

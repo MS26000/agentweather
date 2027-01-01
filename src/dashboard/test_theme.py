@@ -1,7 +1,7 @@
 """Focused tests for dynamic weather theme selection."""
 import pandas as pd
 
-from app import footer_html, forecast_summary, forecast_value
+from app import SECTION_ICONS, footer_html, forecast_summary, forecast_value, icon_heading
 from src.dashboard.theme import MODES, dynamic_mode, theme_css
 
 
@@ -79,3 +79,11 @@ def test_footer_contains_profile_links():
     assert "mailto:123muhammadshahzad26@gmail.com" in footer
     assert "<svg" in footer
     assert 'aria-label="GitHub"' in footer
+
+
+def test_section_icons_and_icon_heading():
+    assert SECTION_ICONS["Forecast"] == "⌁"
+    heading = icon_heading("◎", "Model explanation", "Feature impact")
+    assert "◎" in heading
+    assert "Model explanation" in heading
+    assert "Feature impact" in heading
