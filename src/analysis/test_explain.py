@@ -2,7 +2,9 @@
 import numpy as np
 import pandas as pd
 
-from src.analysis.explain import explain_lstm, explain_sklearn
+from src.analysis.explain import (build_explanation_rows, explain_lstm,
+                                  explain_sklearn)
+from src.models.zoo import Baseline
 
 
 def test_shap_ridge_explanation():
@@ -30,3 +32,21 @@ def test_lstm_permutation_impact():
 
     values = explain_lstm(MockCandidate(), "aqi", X, base, seq)
     assert values[0] > values[1]
+
+
+def test_build_explanation_rows_for_baseline():
+    idx = pd.date_range("2026-12-25", periods=2, freq="h", tz="UTC")
+    X = pd.DataFrame({"temp_c": [10.0, 11.0]}, index=idx)
+    Y = pd.DataFrame(index=idx)
+    base = pd.DataFrame({"aqi": [100.0, 101.0]}, index=idx)
+    split = pd.Series(["val", "val"], index=idx)
+    seq = np.zeros((2, 48, 14))
+    entries = {"aqi": {"candidate": "baseline"}}
+    rows = build_explanation_rows(
+        entries, {"baseline": Baseline()}, X, Y, base, split, seq,
+        "2026-12-25")
+
+    assert len(rows) == 1
+    assert rows.iloc[0]["metric"] == "aqi"
+    assert rows.iloc[0]["feature"] == "persistence"
+    assert rows.iloc[0]["method"] == "baseline"

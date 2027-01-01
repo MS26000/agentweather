@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from src.analysis.explain import build_explanation_rows, publish_explanations
 from src.features.load import load_features
 from src.models.zoo import (Baseline, LSTMCandidate, SARIMAXCandidate, SkCandidate,
                             build_training_set, load_candidate, save_candidate)
@@ -153,6 +154,16 @@ def main():
         print("registered router version", model.version)
     else:
         print("router unchanged")
+
+    explanation_rows = build_explanation_rows(
+        entries, fitted, X, Y, base, split, seq, val_start)
+    if not explanation_rows.empty:
+        try:
+            publish_explanations(project.get_feature_store(), explanation_rows)
+            print("published", len(explanation_rows), "model explanation rows")
+        except Exception as exc:
+            print("Could not publish model explanations:",
+                  type(exc).__name__, str(exc))
 
 
 if __name__ == "__main__":
