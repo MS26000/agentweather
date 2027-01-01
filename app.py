@@ -6,13 +6,11 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from src.analysis.explain import explain_current_models
 from src.dashboard.data import (drift_health, failed_calls, forecast_timeline,
                                 latest_alerts, latest_drift_event,
                                 latest_drift_metrics, latest_feature_time,
                                 latest_forecast, latest_report, load_data)
 from src.dashboard.theme import dynamic_mode, theme_css
-from src.training.train import load_router
 from src.utils.hops import get_fs
 
 st.set_page_config(page_title="AgentWeather", page_icon="🌦️", layout="wide")
@@ -33,17 +31,18 @@ def configure_secrets():
 def dashboard_data():
     project, fs = get_fs()
     data, errors = load_data(fs)
+    return data, errors
+
+
+@st.cache_data(ttl=300, show_spinner="Loading model explanations...")
+def explanation_data():
+    from src.analysis.explain import explain_current_models
+
+    project, fs = get_fs()
     try:
-        explanations, explanation_errors = explain_current_models(project, fs)
+        return explain_current_models(project, fs)
     except Exception as exc:
-        explanations, explanation_errors = {}, {
-            "global": f"{type(exc).__name__}: {exc}"}
-    try:
-        router = load_router(project.get_model_registry())
-    except Exception as exc:
-        router = None
-        errors["router"] = f"{type(exc).__name__}: {exc}"
-    return data, errors, explanations, explanation_errors, router
+        return {}, {"global": f"{type(exc).__name__}: {exc}"}
 
 
 def metric_label(name):
@@ -272,14 +271,20 @@ def show_activity(data, router):
                       str(event["action"]) if event is not None else "None")
 
     st.subheader("Model and service status")
-    if router is None:
-        st.warning("Model router is unavailable.")
-    else:
-        rows = [{"target": target, "candidate": entry["candidate"],
-                 "version": entry.get("version", 0)}
-                for target, entry in router["targets"].items()]
-        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
-        st.caption(f"Router validation start: {router.get('validation_start', 'N/A')}")
+    try:
+        from src.training.train import load_router
+        project, _ = get_fs()
+        router = load_router(project.get_model_registry())
+        if router is None:
+            st.warning("Model router is unavailable.")
+        else:
+            rows = [{"target": target, "candidate": entry["candidate"],
+                     "version": entry.get("version", 0)}
+                    for target, entry in router["targets"].items()]
+            st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+            st.caption(f"Router validation start: {router.get('validation_start', 'N/A')}")
+    except Exception as exc:
+        st.warning(f"Model router unavailable: {type(exc).__name__}: {exc}")
 
     st.subheader("Failed agent calls")
     if calls is None or calls.empty:
@@ -365,7 +370,7 @@ def main():
         '<p>24-hour forecasts, alerts, reports and drift monitoring</p></div>',
         unsafe_allow_html=True)
     try:
-        data, errors, explanations, explanation_errors, router = dashboard_data()
+        data, errors = dashboard_data()
     except Exception as exc:
         st.error(f"Could not connect to Hopsworks: {type(exc).__name__}: {exc}")
         st.stop()
@@ -388,10 +393,11 @@ def main():
     elif section == "Report & alerts":
         show_report_alerts(data)
     elif section == "Agent activity":
-        show_activity(data, router)
+        show_activity(data, None)
     elif section == "Drift":
         show_drift(data)
     elif section == "Explanations":
+        explanations, explanation_errors = explanation_data()
         show_explanations(explanations, explanation_errors)
     elif section == "EDA":
         show_eda()
