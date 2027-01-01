@@ -15,6 +15,15 @@ from src.utils.hops import get_fs
 
 st.set_page_config(page_title="AgentWeather", page_icon="🌦️", layout="wide")
 
+SECTION_ICONS = {
+    "Forecast": "⌁",
+    "Report & alerts": "◉",
+    "Agent activity": "◫",
+    "Drift": "↗",
+    "Explanations": "◎",
+    "EDA": "▦",
+}
+
 
 def configure_secrets():
     """Copy Streamlit secrets to the environment expected by get_fs."""
@@ -84,6 +93,13 @@ def footer_html():
     return (
         '<div class="app-footer"><strong>Built by Muhammad Shahzad</strong>'
         f'<div class="profile-links">{rendered}</div></div>')
+
+
+def icon_heading(icon, title, subtitle=None):
+    extra = f'<p>{html.escape(subtitle)}</p>' if subtitle else ""
+    return (
+        f'<div class="icon-heading"><span class="icon-heading-icon">'
+        f'{icon}</span><div><h2>{html.escape(title)}</h2>{extra}</div></div>')
 
 
 def forecast_value(value, metric, decimals=1):
@@ -178,7 +194,9 @@ def show_forecast(data):
     if frame is None:
         st.info("No forecast ledger rows are available.")
         return
-    st.subheader("Latest forecast")
+    st.markdown(icon_heading("⌁", "Latest forecast",
+                             "The newest complete 24-hour forecast"),
+                unsafe_allow_html=True)
     mode = dynamic_mode(frame)
     show_weather_hero(frame, mode)
     show_alert_banner(data)
@@ -190,7 +208,9 @@ def show_forecast(data):
     for column, (label, value) in zip(columns, summary.items()):
         column.metric(label, value)
 
-    st.subheader("Current vs 24-hour forecast")
+    st.markdown(icon_heading("⇄", "Current vs 24-hour forecast",
+                             "Live conditions compared with the forecast"),
+                unsafe_allow_html=True)
     current = frame.set_index("metric")["persistence"].astype(float)
     future = frame.set_index("metric")["forecast"].astype(float)
     compare = st.columns(4)
@@ -202,7 +222,9 @@ def show_forecast(data):
             forecast_value(future_value, metric),
             f"now {forecast_value(current_value, metric)}")
 
-    st.subheader("24-hour forecast timeline")
+    st.markdown(icon_heading("↗", "24-hour forecast timeline",
+                             "Explore recent issued forecasts"),
+                unsafe_allow_html=True)
     timeline_metric = st.selectbox("Timeline metric", sorted(frame["metric"]),
                                    format_func=metric_label)
     timeline = forecast_timeline(data["forecast"], timeline_metric)
@@ -242,6 +264,8 @@ def show_report_alerts(data):
     else:
         st.info("No report log rows are available.")
 
+        st.markdown(icon_heading("◉", "Report", "News-style weather report"),
+                    unsafe_allow_html=True)
     alerts = latest_alerts(data["alerts"])
     if alerts is not None and not alerts.empty:
         st.subheader("Latest active alerts")
@@ -256,7 +280,9 @@ def show_report_alerts(data):
 
 
 def show_activity(data, router):
-    st.subheader("Agent activity")
+    st.markdown(icon_heading("◫", "Agent activity",
+                             "Forecast, report, call, and service status"),
+                unsafe_allow_html=True)
     forecast = latest_forecast(data["forecast"])
     report = latest_report(data["reports"])
     event = latest_drift_event(data["drift_events"])
@@ -303,7 +329,9 @@ def show_activity(data, router):
 
 
 def show_drift(data):
-    st.subheader("Latest drift measurements")
+    st.markdown(icon_heading("↗", "Latest drift measurements",
+                             "Model and feature distribution health"),
+                unsafe_allow_html=True)
     metrics = latest_drift_metrics(data["drift_metrics"])
     if metrics is None:
         st.info("No drift measurements are available.")
@@ -328,7 +356,9 @@ def show_explanations(explanations, errors):
     if not explanations:
         st.info("No model explanations are available.")
         return
-    st.subheader("Model explanation")
+    st.markdown(icon_heading("◎", "Model explanation",
+                             "Feature impact for the latest routed forecast"),
+                unsafe_allow_html=True)
     metric = st.selectbox("Metric", sorted(explanations))
     frame = explanations[metric].sort_values("importance", ascending=False)
     method = frame["method"].iloc[0]
@@ -345,7 +375,9 @@ def show_explanations(explanations, errors):
 
 
 def show_eda():
-    st.subheader("Exploratory data analysis")
+    st.markdown(icon_heading("▦", "Exploratory data analysis",
+                             "Historical patterns and source diagnostics"),
+                unsafe_allow_html=True)
     html = Path("reports/eda")
     files = sorted(html.glob("*.html"))
     if not files:
@@ -387,7 +419,10 @@ def main():
     section = st.pills(
         "Dashboard section",
         ["Forecast", "Report & alerts", "Agent activity", "Drift", "Explanations", "EDA"],
-        default="Forecast", label_visibility="collapsed", width="stretch")
+        default="Forecast",
+        format_func=lambda label: f"{SECTION_ICONS[label]}  {label}",
+        label_visibility="collapsed",
+        width="stretch")
     if section == "Forecast":
         show_forecast(data)
     elif section == "Report & alerts":
