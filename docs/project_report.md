@@ -75,6 +75,8 @@ The system stores:
 - `agent_call_log`: prompt, response, latency, status, error
 - `drift_metrics`: per-check model/data scores and thresholds
 - `drift_log`: drift event, action, score, threshold
+- `model_explanations`: precomputed feature impact, rank, method, candidate, and
+  training period for each routed target
 
 The workflow writes actual outcomes back to the ledger as target hours resolve.
 
@@ -89,13 +91,19 @@ training workflow. A 24-hour cooldown suppresses repeated requests.
 
 ## 8. Explainability
 
+The daily training workflow computes explanations while candidates and fitted
+validation data are already loaded. It publishes compact explanation rows to the
+`model_explanations` Hopsworks feature group. The public dashboard reads these rows
+instead of downloading routed model artifacts.
+
 The dashboard displays:
 
 - SHAP mean absolute impact for Ridge and Random Forest candidates
 - local permutation impact for LSTM sequence inputs
 - a baseline explanation for naive-routed targets
 
-These explanations describe the current routed model and latest complete issue hour.
+This design keeps explanation generation accurate while preventing large model
+downloads from consuming Community Cloud startup memory.
 
 ## 9. Issues and fixes
 
@@ -109,6 +117,9 @@ Key production failures and fixes:
   removed.
 - Hopsworks online schema rejected overlong LLM prompt/response fields. Call-log
   values are truncated before ingestion.
+- Report bodies longer than the online schema limit are shortened before insertion.
+- Opening the live Explanation tab previously loaded large registered artifacts.
+  Explanations are now precomputed during training and read from Hopsworks.
 - Streamlit used deprecated rendering APIs. The dashboard now uses current width
   and iframe APIs.
 
