@@ -83,6 +83,8 @@ python -m src.training.train --register
 streamlit run app.py
 ```
 
+The daily training job also generates compact explanation rows in Hopsworks.
+
 The `--write` and `--register` flags write to Hopsworks. Run without them for dry
 execution where supported.
 

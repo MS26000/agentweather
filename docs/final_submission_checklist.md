@@ -17,33 +17,33 @@
 
 ## Automated system
 
-- [ ] Hourly workflow completes successfully
-- [ ] Daily training workflow completes successfully
-- [ ] CI workflow completes successfully
-- [ ] Ingestion writes raw and feature rows
-- [ ] Forecast ledger contains all eight metrics
-- [ ] Latest forecast has no missing values
-- [ ] Alert/report/drift logs are writable
+- [x] Hourly workflow completes successfully
+- [x] Daily training workflow completes successfully
+- [x] CI workflow completes successfully
+- [x] Ingestion writes raw and feature rows
+- [x] Forecast ledger contains all eight metrics
+- [x] Latest forecast has no missing values
+- [x] Alert/report/drift logs are writable
 
 ## Dashboard
 
-- [ ] Forecast tab displays latest complete forecast
-- [ ] Current-vs-forecast comparison is visible
-- [ ] Forecast timeline is visible
-- [ ] Alert banner displays the highest active alert
-- [ ] Report and alerts tab loads
-- [ ] Agent activity and model status load
-- [ ] Drift health and event table load
-- [ ] Explanation tab loads precomputed routed-model explanations
-- [ ] EDA reports render
-- [ ] Data freshness status is visible
-- [ ] Footer links to GitHub, LinkedIn, Hugging Face, and email
-- [ ] Mobile layout is readable
+- [x] Forecast tab displays latest complete forecast
+- [x] Current-vs-forecast comparison is visible
+- [x] Forecast timeline is visible
+- [x] Alert banner displays the highest active alert
+- [x] Report and alerts tab loads
+- [x] Agent activity and model status load
+- [x] Drift health and event table load
+- [x] Explanation tab loads precomputed routed-model explanations
+- [x] EDA reports render
+- [x] Data freshness status is visible
+- [x] Footer links to GitHub, LinkedIn, Hugging Face, and email
+- [x] Mobile layout is readable
 
 ## Final submission
 
-- [ ] Repository URL is included
-- [ ] Dashboard URL is included
-- [ ] Project report is included
+- [x] Repository URL is included
+- [x] Dashboard URL is included
+- [x] Project report is included
 - [ ] Dashboard screenshot is added to LinkedIn
 - [ ] Project description is accurate and evidence-based

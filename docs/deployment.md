@@ -36,7 +36,7 @@ the real values.
 - The Forecast tab loads the latest forecast ledger row.
 - The Report & alerts tab loads the latest report.
 - The Drift tab loads measurements.
-- The Explanations tab loads routed-model explanations.
+- The Explanations tab loads precomputed routed-model explanations.
 - The EDA tab renders the stored HTML reports.
 - The app shows a data-access warning instead of crashing if a feature group is
   unavailable.
