@@ -34,7 +34,7 @@
 - [ ] Report and alerts tab loads
 - [ ] Agent activity and model status load
 - [ ] Drift health and event table load
-- [ ] Explanation tab loads routed-model explanations
+- [ ] Explanation tab loads precomputed routed-model explanations
 - [ ] EDA reports render
 - [ ] Data freshness status is visible
 - [ ] Footer links to GitHub, LinkedIn, Hugging Face, and email

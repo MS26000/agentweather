@@ -41,8 +41,10 @@ Forecast Ledger + agent logs -> Streamlit dashboard
 - Forecast, alert, report, agent-call, drift-metric, and drift-event logs.
 - GitHub Actions for ingestion, daily training, and CI.
 - Streamlit dashboard with forecasts, reports, alerts, agent activity, drift,
-  SHAP/permutation explanations, and EDA HTML reports.
+  compact explanation tables, and EDA HTML reports.
 - Public Streamlit deployment with live Hopsworks data.
+- Daily training precomputes SHAP/permutation explanations and publishes them to
+  Hopsworks, avoiding model-artifact downloads during dashboard startup.
 
 ## Local setup
 
@@ -136,7 +138,10 @@ The `ci` workflow runs on pushes and pull requests:
 
 - The current dashboard depends on live Hopsworks feature groups and Model Registry
   artifacts.
-- LSTM explanations use local permutation impact rather than SHAP.
+- The dashboard reads precomputed explanations from Hopsworks; it does not download
+  registered model artifacts when users open the Explanations tab.
+- Sklearn explanations use SHAP mean absolute impact. LSTM explanations use local
+  permutation impact.
 - SARIMAX is a statistical candidate but is computationally heavier than sklearn
   candidates.
 - The report is evidence-based and should be refreshed after a production run.
