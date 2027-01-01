@@ -9,6 +9,7 @@ GROUPS = {
     "drift_events": ("drift_log", 1),
     "calls": ("agent_call_log", 1),
     "features": ("weather_features", 3),
+    "explanations": ("model_explanations", 1),
 }
 
 
@@ -113,3 +114,12 @@ def drift_health(frame):
     if ratio.notna().any() and ratio.max() >= 0.8:
         return "Watch", "One or more measurements are approaching its threshold."
     return "Normal", "Current measurements are within their thresholds."
+
+
+def latest_explanations(frame):
+    if frame is None or frame.empty:
+        return None
+    out = frame.copy()
+    out["created_at"] = pd.to_datetime(out["created_at"], utc=True)
+    latest = out["created_at"].max()
+    return out[out["created_at"] == latest].sort_values(["metric", "rank"])

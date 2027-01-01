@@ -8,7 +8,8 @@ import streamlit as st
 
 from src.dashboard.data import (drift_health, failed_calls, forecast_timeline,
                                 latest_alerts, latest_drift_event,
-                                latest_drift_metrics, latest_feature_time,
+                                latest_drift_metrics, latest_explanations,
+                                latest_feature_time,
                                 latest_forecast, latest_report, load_data)
 from src.dashboard.theme import dynamic_mode, theme_css
 from src.utils.hops import get_fs
@@ -41,13 +42,6 @@ def dashboard_data():
     project, fs = get_fs()
     data, errors = load_data(fs)
     return data, errors
-
-
-@st.cache_data(ttl=300, show_spinner="Loading model explanations...")
-def explanation_data():
-    # Explanation artifacts are intentionally not downloaded on-demand in the
-    # lightweight Streamlit process. Model/routing metadata is loaded instead.
-    return {}, {}
 
 
 def metric_label(name):
@@ -349,34 +343,23 @@ def show_explanations(explanations, errors):
     if errors:
         for metric, error in errors.items():
             st.warning(f"{metric}: {error}")
-    if not explanations:
-        st.info("Live model explanations are paused to keep the dashboard lightweight.")
-        st.subheader("How explanations work")
-        st.write(
-            "Sklearn candidates use SHAP mean absolute impact. "
-            "LSTM candidates use local permutation impact across sequence features."
-        )
-        st.caption(
-            "Run src/analysis/explain.py in the training environment to generate "
-            "full model explanations without loading large artifacts into the public app."
-        )
+    if explanations is None or explanations.empty:
+        st.info("No published model explanations are available.")
         return
     st.markdown(icon_heading("◎", "Model explanation",
                              "Feature impact for the latest routed forecast"),
                 unsafe_allow_html=True)
-    metric = st.selectbox("Metric", sorted(explanations))
-    frame = explanations[metric].sort_values("importance", ascending=False)
-    method = frame["method"].iloc[0]
-    if method == "baseline":
-        st.info("The routed candidate is the naive baseline, so there are no model features.")
-        return
-    st.caption(f"Method: {method}")
-    st.subheader("Why this forecast?")
+    metric = st.selectbox("Metric", sorted(explanations["metric"].unique()))
+    frame = explanations[explanations["metric"] == metric].sort_values(
+        "rank")
+    st.caption(f"Method: {frame['method'].iloc[0]}")
+    st.markdown('<h3>Why this forecast?</h3>', unsafe_allow_html=True)
     top = frame.head(5)
-    st.caption("Top feature impacts for the latest issue hour")
-    st.metric("Largest impact", str(top.iloc[0]["feature"]))
+    if not top.empty:
+        st.metric("Largest impact", str(top.iloc[0]["feature"]))
     st.bar_chart(frame.set_index("feature")["importance"])
-    st.dataframe(frame, hide_index=True, width="stretch")
+    st.dataframe(frame[["rank", "feature", "importance", "method", "candidate"]],
+                 hide_index=True, width="stretch")
 
 
 def show_eda():
@@ -437,8 +420,8 @@ def main():
     elif section == "Drift":
         show_drift(data)
     elif section == "Explanations":
-        explanations, explanation_errors = explanation_data()
-        show_explanations(explanations, explanation_errors)
+        explanations = latest_explanations(data["explanations"])
+        show_explanations(explanations, {})
     elif section == "EDA":
         show_eda()
     st.markdown(footer_html(), unsafe_allow_html=True)

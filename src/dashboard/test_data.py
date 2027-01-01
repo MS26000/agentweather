@@ -3,7 +3,8 @@ import pandas as pd
 
 from src.dashboard.data import (drift_health, failed_calls, forecast_timeline,
                                 latest_alerts, latest_drift_event,
-                                latest_drift_metrics, latest_feature_time,
+                                latest_drift_metrics, latest_explanations,
+                                latest_feature_time,
                                 latest_forecast, latest_report)
 
 
@@ -74,3 +75,15 @@ def test_timeline_freshness_and_drift_health():
         "action": ["none", "training_requested"],
     })
     assert latest_drift_event(events)["action"] == "training_requested"
+
+
+def test_latest_explanations():
+    frame = pd.DataFrame({
+        "created_at": ["2026-12-25T10:00:00Z", "2026-12-25T11:00:00Z",
+                       "2026-12-25T11:00:00Z"],
+        "metric": ["aqi", "aqi", "temp_c"],
+        "rank": [1, 1, 1],
+        "feature": ["old", "aqi_feature", "temp_feature"],
+    })
+    latest = latest_explanations(frame)
+    assert set(latest["metric"]) == {"aqi", "temp_c"}

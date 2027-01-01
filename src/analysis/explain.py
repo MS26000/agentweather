@@ -3,12 +3,14 @@ import numpy as np
 import pandas as pd
 import shap
 
-from src.agents.forecast import latest_complete_hour
 from src.features.store import FG_VERSION
 from src.models.zoo import (SEQ_COLS, Baseline, LSTMCandidate, SkCandidate,
                             inference_set)
 from src.training.data import feature_columns
-from src.training.train import load_registered, load_router
+
+
+EXPLANATION_GROUP = "model_explanations"
+EXPLANATION_VERSION = 1
 
 
 def explain_sklearn(model, X, target, background=None):
@@ -74,6 +76,7 @@ def read_feature_frame(fs):
 
 def explain_current_models(project, fs):
     """Explain every routed model for the latest complete forecast hour."""
+    from src.agents.forecast import latest_complete_hour
     df = read_feature_frame(fs)
     issue_time = latest_complete_hour(df)
     times = pd.DatetimeIndex([issue_time])
@@ -81,6 +84,7 @@ def explain_current_models(project, fs):
     background_X = df[feature_columns(df)].dropna().tail(100)
 
     mr = project.get_model_registry()
+    from src.training.train import load_registered, load_router
     router = load_router(mr)
     if router is None:
         raise ValueError("no router model is available")
@@ -99,3 +103,66 @@ def explain_current_models(project, fs):
         except Exception as exc:
             errors[target] = f"{type(exc).__name__}: {exc}"
     return explanations, errors
+
+
+def build_explanation_rows(entries, fitted, X, Y, base, split, seq,
+                           trained_until):
+    """Create compact explanation rows for the selected routed candidates."""
+    va = split == "val"
+    Xv, basev, seqv = X[va], base[va], seq[va]
+    if len(Xv) == 0:
+        return pd.DataFrame()
+
+    created_at = pd.Timestamp.now(tz="UTC")
+    rows = []
+    for target, entry in entries.items():
+        candidate_name = entry["candidate"]
+        candidate = fitted.get(candidate_name)
+        if candidate_name == "baseline" or candidate is None:
+            frame = pd.DataFrame({
+                "feature": ["persistence"],
+                "importance": [0.0],
+                "method": ["baseline"],
+            })
+        else:
+            try:
+                frame = explain_candidate(
+                    candidate, target, Xv.iloc[[-1]], basev.iloc[[-1]],
+                    seqv[-1:], Xv)
+            except Exception:
+                frame = pd.DataFrame({
+                    "feature": ["lagged series"],
+                    "importance": [0.0],
+                    "method": [candidate_name],
+                })
+        frame = frame.sort_values("importance", ascending=False).head(10).reset_index(
+            drop=True)
+        for rank, impact in enumerate(frame.itertuples(index=False), start=1):
+            rows.append({
+                "metric": target,
+                "rank": rank,
+                "feature": impact.feature,
+                "importance": float(impact.importance),
+                "method": impact.method,
+                "candidate": candidate_name,
+                "trained_until": str(trained_until),
+                "created_at": created_at,
+            })
+    return pd.DataFrame(rows)
+
+
+def publish_explanations(fs, rows):
+    """Write compact explanation rows to Hopsworks."""
+    if rows is None or rows.empty:
+        return None
+    fg = fs.get_or_create_feature_group(
+        name=EXPLANATION_GROUP,
+        version=EXPLANATION_VERSION,
+        description="Lightweight model feature explanations for dashboard display",
+        primary_key=["trained_until", "metric", "rank"],
+        event_time="created_at",
+        online_enabled=True,
+        stream=True,
+        time_travel_format="DELTA")
+    fg.insert(rows, write_options={"start_offline_materialization": False})
+    return fg
