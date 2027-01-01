@@ -1,2 +1,4 @@
--r requirements.txt
+-r requirements-agents.txt
 pytest
+shap
+streamlit
