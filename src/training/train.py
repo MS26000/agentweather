@@ -60,7 +60,7 @@ def main():
     args = ap.parse_args()
 
     load_features(refresh=True)  # refresh the local copy from the online store
-    X, Y, base, _, seq = build_training_set()
+    X, Y, base, split, seq = build_training_set()
     val_start = X.index.max() - pd.Timedelta(days=VAL_DAYS)
     va = X.index > val_start
     tr = X.index <= val_start - EMBARGO
